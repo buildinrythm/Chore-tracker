@@ -132,21 +132,26 @@ function UsersPage() {
 
           return (
             <div key={member.id} className="member-row">
-              <span className="member-rank">{index + 1}</span>
-              <span className="member-avatar" style={{ backgroundColor: colorByMemberId[member.id] }}>{member.avatar}</span>
-              <div className="member-row-name">
-                <strong>{member.name}{member.id === me.id ? ' (you)' : ''}{index === 0 && <Trophy size={14} color="#eab308" />}</strong>
+              <div className="member-row-top">
+                <span className="member-rank">{index + 1}</span>
+                <span className="member-avatar" style={{ backgroundColor: colorByMemberId[member.id] }}>{member.avatar}</span>
+                <strong className="member-row-name-text">
+                  {member.name}{member.id === me.id ? ' (you)' : ''}
+                  {index === 0 && <Trophy size={14} color="#eab308" />}
+                </strong>
+                {member.id === me.id && (
+                  <button type="button" className="icon-btn" onClick={startEditing} aria-label="Edit your profile">
+                    <Pencil size={16} />
+                  </button>
+                )}
+              </div>
+              <div className="member-row-bottom">
                 <p>{member.assigned} assigned</p>
+                <div className="member-row-stats">
+                  <div><span>week</span><strong className="stat-green">{member.thisWeek}</strong></div>
+                  <div><span>total</span><strong>{member.totalCompleted}</strong></div>
+                </div>
               </div>
-              <div className="member-row-stats">
-                <div><span>this wk</span><strong className="stat-green">{member.thisWeek}</strong></div>
-                <div><span>total</span><strong>{member.totalCompleted}</strong></div>
-              </div>
-              {member.id === me.id && (
-                <button type="button" className="icon-btn" onClick={startEditing} aria-label="Edit your profile">
-                  <Pencil size={16} />
-                </button>
-              )}
             </div>
           )
         })}

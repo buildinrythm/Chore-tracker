@@ -75,17 +75,9 @@ function RoomCard({ name, icon, decayPercent, pendingTasks, lastCleaned, color, 
           <h2>{name}</h2>
           <p>{pendingTasks} tasks</p>
         </div>
-        <div className="rc-card-actions">
-          {overdueIndicator > 0 && (
-            <span className="overdue-ir"><AlertCircle size={14} />{overdueIndicator}</span>
-          )}
-          <button type="button" className="icon-btn" onClick={startEditing} aria-label={`Edit ${name}`}>
-            <Pencil size={14} />
-          </button>
-          <button type="button" className="icon-btn" onClick={handleDelete} aria-label={`Delete ${name}`}>
-            <Trash2 size={14} />
-          </button>
-        </div>
+        {overdueIndicator > 0 && (
+          <span className="overdue-ir"><AlertCircle size={14} />{overdueIndicator}</span>
+        )}
       </div>
       <div className="rc-cont-mid">
         <p style={{ color: decayStatus.color, fontWeight: 600 }}>{decayStatus.label}</p>
@@ -96,7 +88,15 @@ function RoomCard({ name, icon, decayPercent, pendingTasks, lastCleaned, color, 
       </div>
       <div className="rc-last-cleaned-row">
         <p>☑ Last cleaned {lastCleaned}</p>
-        <button type="button" className="rc-mark-clean" onClick={onMarkCleaned}>Mark Clean</button>
+        <div className="rc-card-actions">
+          <button type="button" className="icon-btn" onClick={startEditing} aria-label={`Edit ${name}`}>
+            <Pencil size={14} />
+          </button>
+          <button type="button" className="icon-btn" onClick={handleDelete} aria-label={`Delete ${name}`}>
+            <Trash2 size={14} />
+          </button>
+          <button type="button" className="rc-mark-clean" onClick={onMarkCleaned}>Mark Clean</button>
+        </div>
       </div>
     </div>
   )
