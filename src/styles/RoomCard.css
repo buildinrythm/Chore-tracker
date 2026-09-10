@@ -40,7 +40,20 @@ align-items: center;
 justify-content: center;
 border-radius: 0.75rem;
 padding: 1.5rem;
+flex-shrink: 0;
 }
+
+.rc-name-pt {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.rc-name-pt h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 
 
 .rc-cont{
@@ -52,6 +65,9 @@ padding: 1.5rem;
     border-radius: 0.75rem;
     box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
     padding: 1.5rem;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .rc-cont-mid{
@@ -91,6 +107,7 @@ padding: 1.5rem;
   gap: 0.375rem;
   margin-left: auto;
   align-self: flex-start;
+  flex-shrink: 0;
 }
 
 .overdue-ir{

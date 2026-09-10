@@ -10,6 +10,11 @@ html, body {
   /* Stop the iOS rubber-band bounce from revealing a mismatched color
      behind the content when the wrapped app is scrolled past its edges. */
   overscroll-behavior-y: none;
+  /* If any element ever overflows its container, mobile browsers widen the
+     whole layout viewport to fit it - which stretches our fixed header and
+     tab bar along with it. This keeps one runaway element from breaking
+     the entire page's layout. */
+  overflow-x: hidden;
 }
 
 #root{
