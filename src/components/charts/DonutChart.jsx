@@ -39,7 +39,8 @@ function DonutChart({ data, size = 180 }) {
         {data.map((d) => (
           <div key={d.label} className="legend-item">
             <span className="legend-swatch" style={{ background: d.color }} />
-            {d.label} {Math.round((d.value / total) * 100)}%
+            <span className="legend-label">{d.label}</span>
+            <span className="legend-value">{d.value}</span>
           </div>
         ))}
       </div>

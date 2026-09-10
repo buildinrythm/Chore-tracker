@@ -1,8 +1,10 @@
 import Header from './Header.jsx'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { supabase } from '../supabase.js'
 import { useChoreData } from '../hooks/useChoreData.js'
-import { startOfWeek } from '../lib/chores.js'
-import { Trophy, Pencil, Copy } from 'lucide-react'
+import { startOfWeek, personColor } from '../lib/chores.js'
+import { Trophy, Pencil, Copy, Plus, LogOut } from 'lucide-react'
 import '../styles/UsersPage.css'
 
 const RANK_STYLES = ['rank-gold', 'rank-silver', 'rank-bronze']
@@ -10,6 +12,7 @@ const MEDALS = ['🥇', '🥈', '🥉']
 
 function UsersPage() {
   const { household, me, members, tasks, logs, loading, updateMyProfile } = useChoreData()
+  const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState({ name: '', avatar: '' })
   const [copied, setCopied] = useState(false)
@@ -29,6 +32,7 @@ function UsersPage() {
     .sort((a, b) => b.totalCompleted - a.totalCompleted)
 
   const podium = stats.slice(0, 3)
+  const colorByMemberId = Object.fromEntries(members.map((member, i) => [member.id, personColor(i)]))
 
   function startEditing() {
     setEditForm({ name: me.name, avatar: me.avatar })
@@ -53,12 +57,22 @@ function UsersPage() {
     }
   }
 
+  async function handleSignOut() {
+    const { error } = await supabase.auth.signOut()
+    if (error) console.log(error)
+    else navigate('/')
+  }
+
   return (
     <>
-      <Header />
-      <div className="users-header">
-        <h1>Team Members</h1>
-      </div>
+      <Header
+        subtitle={`${members.length} household member${members.length === 1 ? '' : 's'}`}
+        rightAction={(
+          <button type="button" className="header-icon-btn" onClick={handleCopyInvite} aria-label="Copy invite code">
+            <Plus size={20} />
+          </button>
+        )}
+      />
 
       <div className="invite-banner">
         <div>
@@ -74,24 +88,24 @@ function UsersPage() {
       </div>
 
       {podium.length > 0 && (
-        <div className="podium">
-          {podium.map((member, index) => (
-            <div key={member.id} className={`podium-card ${RANK_STYLES[index]}`}>
-              <span className="podium-medal">{MEDALS[index]}</span>
-              <span className="podium-avatar">{member.avatar}</span>
-              <h2>{member.name}</h2>
-              <div className="podium-stats">
-                <div><span>Total Completed:</span><strong>{member.totalCompleted}</strong></div>
-                <div><span>This Week:</span><strong className="stat-green">{member.thisWeek}</strong></div>
-                <div><span>Assigned:</span><strong>{member.assigned}</strong></div>
+        <>
+          <h3 className="section-label">Leaderboard</h3>
+          <div className="podium">
+            {podium.map((member, index) => (
+              <div key={member.id} className={`podium-card ${RANK_STYLES[index]}`}>
+                <span className="podium-medal">{MEDALS[index]}</span>
+                <span className="podium-avatar" style={{ backgroundColor: colorByMemberId[member.id] }}>{member.avatar}</span>
+                <h2>{member.name}</h2>
+                <strong className="podium-total">{member.totalCompleted}</strong>
+                <span className="podium-total-label">total</span>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </>
       )}
 
       <div className="all-members">
-        <h2>All Team Members</h2>
+        <h3 className="section-label">All Members</h3>
         {stats.map((member, index) => {
           if (editing && member.id === me.id) {
             return (
@@ -118,18 +132,16 @@ function UsersPage() {
 
           return (
             <div key={member.id} className="member-row">
-              <span className="member-rank">#{index + 1}</span>
-              <span className="member-avatar">{member.avatar}</span>
+              <span className="member-rank">{index + 1}</span>
+              <span className="member-avatar" style={{ backgroundColor: colorByMemberId[member.id] }}>{member.avatar}</span>
               <div className="member-row-name">
-                <strong>{member.name}{member.id === me.id ? ' (you)' : ''}</strong>
-                <p>{member.totalCompleted} tasks completed</p>
+                <strong>{member.name}{member.id === me.id ? ' (you)' : ''}{index === 0 && <Trophy size={14} color="#eab308" />}</strong>
+                <p>{member.assigned} assigned</p>
               </div>
               <div className="member-row-stats">
-                <div><span>This Week</span><strong className="stat-green">{member.thisWeek}</strong></div>
-                <div><span>Assigned</span><strong>{member.assigned}</strong></div>
-                <div><span>Total</span><strong>{member.totalCompleted}</strong></div>
+                <div><span>this wk</span><strong className="stat-green">{member.thisWeek}</strong></div>
+                <div><span>total</span><strong>{member.totalCompleted}</strong></div>
               </div>
-              <Trophy size={20} color="#eab308" />
               {member.id === me.id && (
                 <button type="button" className="icon-btn" onClick={startEditing} aria-label="Edit your profile">
                   <Pencil size={16} />
@@ -140,6 +152,10 @@ function UsersPage() {
         })}
         {stats.length === 0 && <p className="tasks-empty">No team members yet.</p>}
       </div>
+
+      <button type="button" className="sign-out-link" onClick={handleSignOut}>
+        <LogOut size={16} /> Sign out
+      </button>
     </>
   )
 }

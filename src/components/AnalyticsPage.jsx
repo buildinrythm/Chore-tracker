@@ -52,14 +52,13 @@ function AnalyticsPage() {
   return (
     <>
       <Header />
-      <h1 className="analytics-title">Analytics &amp; Insights</h1>
       <div className="analytics-grid">
         <div className="analytics-card">
-          <h2>Completion Trend (Last 7 Days)</h2>
+          <h2>Completion Trend · 7 days</h2>
           <LineChart data={trendData} />
         </div>
         <div className="analytics-card">
-          <h2>Tasks Completed by User</h2>
+          <h2>Tasks by Person</h2>
           <BarChart data={byUserData} />
         </div>
         <div className="analytics-card">
@@ -67,7 +66,7 @@ function AnalyticsPage() {
           <BarChart data={byRoomData} />
         </div>
         <div className="analytics-card">
-          <h2>Task Frequency Distribution</h2>
+          <h2>Task Frequency</h2>
           <DonutChart data={frequencyData} />
         </div>
       </div>

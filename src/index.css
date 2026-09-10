@@ -1,6 +1,7 @@
 :root {
   --primary: #4f46e5;
   --primary-dark: #4338ca;
+  --header-gradient: linear-gradient(135deg, #7c5cf5 0%, #5b4fee 45%, #3b6df0 100%);
   --tab-bar-height: 4.25rem;
 }
 

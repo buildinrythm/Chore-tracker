@@ -2,7 +2,7 @@ import Header from './Header.jsx'
 import { useState } from 'react'
 import { useChoreData } from '../hooks/useChoreData.js'
 import { isOverdue, isCompletedInCurrentCycle, frequencyLabel, timeAgo, roomIcons } from '../lib/chores.js'
-import { AlertCircle, Clock, User as UserIcon, Filter, Pencil, Trash2 } from 'lucide-react'
+import { AlertCircle, Filter, Pencil, Trash2, Plus, SlidersHorizontal } from 'lucide-react'
 import '../styles/TasksPage.css'
 
 const FILTERS = [
@@ -130,7 +130,11 @@ function TasksPage() {
 
   return (
     <>
-      <Header />
+      <Header rightAction={(
+        <button type="button" className="header-icon-btn" onClick={() => setShowForm((v) => !v)} aria-label="Add task">
+          <SlidersHorizontal size={20} />
+        </button>
+      )} />
       <div className="tasks-toolbar">
         <div className="tasks-filter">
           <span className="tasks-filter-label"><Filter size={16} /> Filter:</span>
@@ -145,7 +149,6 @@ function TasksPage() {
             </button>
           ))}
         </div>
-        <button type="button" className="btn-primary" onClick={() => setShowForm((v) => !v)}>+ Add Task</button>
       </div>
 
       {showForm && (
@@ -176,23 +179,27 @@ function TasksPage() {
 
           return (
             <div key={task.id} className={`task-row${overdue ? ' overdue' : ''}${completed ? ' completed' : ''}`}>
-              <div className="task-row-main">
+              <div className="task-row-top">
                 <div className="task-row-title">
                   {task.name}
                   {overdue && <AlertCircle size={16} color="#dc2626" />}
                 </div>
-                <div className="task-row-meta">
-                  <span><Clock size={14} /> {frequencyLabel(task.frequency)}</span>
-                  {room && <span>{roomIcons[room.name] || '🏠'} {room.name}</span>}
-                  {assignee && !completed && <span><UserIcon size={14} /> Assigned to {assignee.name}</span>}
-                  {completed && assignee && (
-                    <span className="task-completed-by">✓ {assignee.name} · {timeAgo(task.last_completed)}</span>
-                  )}
-                </div>
+                <span className="task-category-badge">{frequencyLabel(task.frequency)}</span>
+              </div>
+              <div className="task-row-meta">
+                {assignee && (
+                  <span className="task-assignee">
+                    <span className="task-assignee-avatar">{assignee.avatar}</span> {assignee.name}
+                  </span>
+                )}
+                {room && <span>{roomIcons[room.name] || '🏠'} {room.name}</span>}
+                {completed && task.last_completed && (
+                  <span className="task-completed-by">✓ {timeAgo(task.last_completed)}</span>
+                )}
               </div>
               <div className="task-row-actions">
                 {!(completed && !task.frequency) && (
-                  <button type="button" className="btn-secondary" onClick={() => markTaskComplete(task)}>
+                  <button type="button" className="btn-primary" onClick={() => markTaskComplete(task)}>
                     Mark Complete
                   </button>
                 )}
@@ -208,6 +215,10 @@ function TasksPage() {
         })}
         {filteredTasks.length === 0 && <p className="tasks-empty">No tasks here.</p>}
       </div>
+
+      <button type="button" className="fab" onClick={() => setShowForm((v) => !v)} aria-label="Add task">
+        <Plus size={24} />
+      </button>
     </>
   )
 }

@@ -1,7 +1,3 @@
-.analytics-title {
-  margin-bottom: 1.5rem;
-}
-
 .analytics-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

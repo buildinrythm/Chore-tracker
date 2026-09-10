@@ -7,6 +7,15 @@ export const roomIcons = {
   'Garage': '🚗',
 }
 
+// Cycled by a member's position in the household's member list, so each
+// person keeps a consistent color across the dashboard, people, and stats
+// pages without needing a color stored on the row itself.
+const PERSON_COLORS = ['#FCA5A5', '#5EEAD4', '#FDE68A', '#67E8F9', '#C4B5FD', '#FDBA74']
+
+export function personColor(index) {
+  return PERSON_COLORS[index % PERSON_COLORS.length]
+}
+
 export const roomColors = {
   'Kitchen': '#DCFCE6',
   'Bathroom': '#DBEAFF',

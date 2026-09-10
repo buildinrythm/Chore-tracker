@@ -2,11 +2,11 @@ import Header from './Header.jsx'
 import StatCard from './StatCard.jsx'
 import TeamMember from './TeamMember.jsx'
 import RoomCard from './RoomCard.jsx'
-import { List, CheckCircle, AlertCircle, Users } from 'lucide-react'
+import { Bell } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useChoreData } from '../hooks/useChoreData.js'
-import { getDecayPercentage, timeAgo, isOverdue, isOpenTask, isSameDay, roomIcons, roomColors } from '../lib/chores.js'
+import { getDecayPercentage, timeAgo, isOverdue, isOpenTask, isSameDay, roomIcons, roomColors, personColor } from '../lib/chores.js'
 
 function Dashboard() {
   const { rooms, tasks, members, logs, addRoom, updateRoom, deleteRoom, markRoomCleaned } = useChoreData()
@@ -30,26 +30,30 @@ function Dashboard() {
 
   return (
     <>
-      <Header />
+      <Header rightAction={(
+        <button type="button" className="header-icon-btn" aria-label="Notifications">
+          <Bell size={20} />
+        </button>
+      )} />
       <div id="statcard-container">
-        <StatCard title="Total Tasks" count={tasks.length} icon={<List color="#165DFC"/>} color="#DBEAFF" />
-        <StatCard title="Completed Today" count={completedToday} icon={<CheckCircle color="#00A63D"/>} color="#DCFCE6" />
-        <StatCard title="Overdue" count={overdueTasks.length} icon={<AlertCircle color="#E7000B"/>} color="#FEE2E2" />
-        <StatCard title="Team Members" count={members.length} icon={<Users color="#980FFA" />} color="#F3E8FE" />
+        <StatCard title="Total Tasks" count={tasks.length} />
+        <StatCard title="Done Today" count={completedToday} valueColor="#00A63D" />
+        <StatCard title="Overdue" count={overdueTasks.length} valueColor="#E7000B" />
+        <StatCard title="Members" count={members.length} valueColor="#7C3AED" />
       </div>
       <div id="team-section">
         <div id="team-header">
-          <h2>Team Members</h2>
+          <h2>Your Team</h2>
           <Link to="/users">View All →</Link>
         </div>
         <div id="team-grid">
-          {members.map((member) => (
+          {members.map((member, index) => (
             <TeamMember
               key={member.id}
               avatar={member.avatar}
               name={member.name}
               tasksCompleted={logs.filter((log) => log.user_id === member.id).length}
-              color="#DCFCE6"
+              color={personColor(index)}
             />
           ))}
         </div>

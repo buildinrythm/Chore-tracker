@@ -68,12 +68,7 @@ function RoomCard({ name, icon, decayPercent, pendingTasks, lastCleaned, color, 
   }
 
   return (
-    <div className="rc-cont" style={{
-      backgroundColor: decayStatus.backgroundColor,
-      borderColor: decayStatus.color,
-      borderWidth: '2px',
-      borderStyle: 'solid'
-    }}>
+    <div className="rc-cont" style={{ borderLeftColor: decayStatus.color }}>
       <div className="rc-cont-top">
         <span className="rc-icon" style={{ backgroundColor: color }}>{icon}</span>
         <div className="rc-name-pt">
@@ -93,7 +88,7 @@ function RoomCard({ name, icon, decayPercent, pendingTasks, lastCleaned, color, 
         </div>
       </div>
       <div className="rc-cont-mid">
-        <p>{decayStatus.label}</p>
+        <p style={{ color: decayStatus.color, fontWeight: 600 }}>{decayStatus.label}</p>
         <p>{decayPercent}%</p>
       </div>
       <div className="decay-bar-bg">
