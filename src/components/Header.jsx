@@ -1,13 +1,6 @@
 import '../styles/Header.css'
-import { NavLink, useLocation } from 'react-router-dom'
-import { Home, ListChecks, Users, BarChart3 } from 'lucide-react'
-
-const NAV_ITEMS = [
-  { to: '/', label: 'Home', Icon: Home, end: true },
-  { to: '/tasks', label: 'Tasks', Icon: ListChecks },
-  { to: '/users', label: 'People', Icon: Users },
-  { to: '/analytics', label: 'Stats', Icon: BarChart3 },
-]
+import { useLocation } from 'react-router-dom'
+import BottomNav from './BottomNav.jsx'
 
 const HEADER_CONFIG = {
   '/': { eyebrow: 'Household', title: 'ChoreTracker' },
@@ -31,14 +24,7 @@ function Header({ subtitle, rightAction }) {
         </div>
         {rightAction}
       </div>
-      <nav id="nav-links">
-        {NAV_ITEMS.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
-            <item.Icon size={18} />
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+      <BottomNav />
     </div>
   )
 }

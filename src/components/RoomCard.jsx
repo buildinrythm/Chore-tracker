@@ -1,29 +1,48 @@
 import '../styles/RoomCard.css'
-import { useState } from 'react'
-import { AlertCircle, Pencil, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { MoreHorizontal, Pencil, Trash2, Check } from 'lucide-react'
+import { roomStatusInfo, roomCadenceLabel, getDecayPercentage, STATUS_TONE_COLORS } from '../lib/chores.js'
 
-function getDecayStatus(decayPercent) {
-  if (decayPercent <= 25) {
-    return { label: "Sparkling Clean", color: "#22c55e", backgroundColor: "#D8E3E1" }
-  } else if (decayPercent <= 50) {
-    return { label: "Needs Attention", color: "#eab308", backgroundColor: "#FEFAE4"}
-  } else if (decayPercent <= 75) {
-    return { label: "Getting Dirty", color: "#f97316", backgroundColor: "#FDECE0"}
-  } else {
-    return { label: "Critical!", color: "#ef4444", backgroundColor: "#FFE2E1"}
-  }
+function RoomMenu({ roomName, onEdit, onDelete }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    function handleClickOutside(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [open])
+
+  return (
+    <div className="rc-menu" ref={ref}>
+      <button type="button" className="icon-btn" onClick={() => setOpen((v) => !v)} aria-label={`Options for ${roomName}`}>
+        <MoreHorizontal size={16} />
+      </button>
+      {open && (
+        <div className="rc-menu-dropdown">
+          <button type="button" onClick={() => { setOpen(false); onEdit() }}>
+            <Pencil size={14} /> Edit
+          </button>
+          <button type="button" className="rc-menu-danger" onClick={() => { setOpen(false); onDelete() }}>
+            <Trash2 size={14} /> Delete
+          </button>
+        </div>
+      )}
+    </div>
+  )
 }
 
-
-function RoomCard({ name, icon, decayPercent, pendingTasks, lastCleaned, color, overdueIndicator, decayRate, onMarkCleaned, onUpdate, onDelete }) {
-  const decayStatus = getDecayStatus(decayPercent)
+function RoomCard({ room, icon, color, openTasksCount, onMarkCleaned, onUpdate, onDelete }) {
   const [editing, setEditing] = useState(false)
-  const [editName, setEditName] = useState(name)
-  const [editDecayRate, setEditDecayRate] = useState(decayRate)
+  const [editName, setEditName] = useState(room.name)
+  const [editDecayRate, setEditDecayRate] = useState(room.decay_rate)
 
   function startEditing() {
-    setEditName(name)
-    setEditDecayRate(decayRate)
+    setEditName(room.name)
+    setEditDecayRate(room.decay_rate)
     setEditing(true)
   }
 
@@ -35,7 +54,7 @@ function RoomCard({ name, icon, decayPercent, pendingTasks, lastCleaned, color, 
   }
 
   function handleDelete() {
-    if (window.confirm(`Delete ${name}? This also deletes its tasks.`)) {
+    if (window.confirm(`Delete ${room.name}? This also deletes its tasks.`)) {
       onDelete()
     }
   }
@@ -67,40 +86,37 @@ function RoomCard({ name, icon, decayPercent, pendingTasks, lastCleaned, color, 
     )
   }
 
+  const status = roomStatusInfo(room)
+  const toneColor = STATUS_TONE_COLORS[status.tone]
+  const decayPercent = getDecayPercentage(room.last_cleaned, room.decay_rate)
+  const cleanedToday = status.tone === 'done'
+
   return (
-    <div className="rc-cont" style={{ borderLeftColor: decayStatus.color }}>
+    <div className="rc-cont">
       <div className="rc-cont-top">
         <span className="rc-icon" style={{ backgroundColor: color }}>{icon}</span>
         <div className="rc-name-pt">
-          <h2>{name}</h2>
-          <p>{pendingTasks} tasks</p>
+          <h2>{room.name}</h2>
+          <p className="rc-status" style={{ color: toneColor }}>{status.label}</p>
         </div>
-        {overdueIndicator > 0 && (
-          <span className="overdue-ir"><AlertCircle size={14} />{overdueIndicator}</span>
-        )}
-      </div>
-      <div className="rc-cont-mid">
-        <p style={{ color: decayStatus.color, fontWeight: 600 }}>{decayStatus.label}</p>
-        <p>{decayPercent}%</p>
+        <RoomMenu roomName={room.name} onEdit={startEditing} onDelete={handleDelete} />
       </div>
       <div className="decay-bar-bg">
-        <div className="decay-bar-fill" style={{ width: `${decayPercent}%`, backgroundColor: decayStatus.color }} />
+        <div className="decay-bar-fill" style={{ width: `${decayPercent}%`, backgroundColor: toneColor }} />
       </div>
       <div className="rc-last-cleaned-row">
-        <p>☑ Last cleaned {lastCleaned}</p>
-        <div className="rc-card-actions">
-          <button type="button" className="icon-btn" onClick={startEditing} aria-label={`Edit ${name}`}>
-            <Pencil size={14} />
-          </button>
-          <button type="button" className="icon-btn" onClick={handleDelete} aria-label={`Delete ${name}`}>
-            <Trash2 size={14} />
-          </button>
-          <button type="button" className="rc-mark-clean" onClick={onMarkCleaned}>Mark Clean</button>
-        </div>
+        <p>{roomCadenceLabel(room.decay_rate)} · {openTasksCount} open task{openTasksCount === 1 ? '' : 's'}</p>
+        <button
+          type="button"
+          className={cleanedToday ? 'rc-done-btn rc-done-btn-filled' : 'rc-done-btn'}
+          onClick={onMarkCleaned}
+          aria-label={cleanedToday ? `${room.name} cleaned today` : `Mark ${room.name} as done`}
+        >
+          <Check size={16} />
+        </button>
       </div>
     </div>
   )
 }
-
 
 export default RoomCard

@@ -92,3 +92,38 @@ export function isOpenTask(task) {
 export function isSameDay(a, b) {
   return a.toDateString() === b.toDateString()
 }
+
+export const STATUS_TONE_COLORS = {
+  overdue: '#DC2626',
+  due: '#D97706',
+  fresh: '#16A34A',
+  done: '#1F4D3A',
+}
+
+// Human-readable version of a room's decay state, for display in place of
+// a raw percentage - tone drives both the text color and the "up next"
+// room's priority ordering (overdue > due soon > fresh > just cleaned).
+export function roomStatusInfo(room) {
+  const lastCleaned = new Date(room.last_cleaned)
+  const now = new Date()
+  const daysSince = Math.floor(Math.max(0, now - lastCleaned) / (1000 * 60 * 60 * 24))
+  const daysRemaining = room.decay_rate - daysSince
+
+  if (daysSince === 0) return { label: 'Cleaned today', tone: 'done' }
+  if (daysRemaining < 0) {
+    const overdueBy = -daysRemaining
+    return { label: `Overdue by ${overdueBy} day${overdueBy === 1 ? '' : 's'}`, tone: 'overdue' }
+  }
+  if (daysRemaining === 0) return { label: 'Due today', tone: 'due' }
+  if (daysRemaining === 1) return { label: 'Due in 1 day', tone: 'due' }
+  return { label: `Fresh, due in ${daysRemaining} days`, tone: 'fresh' }
+}
+
+// Same unit as frequencyLabel but phrased for a room's decay_rate rather
+// than a task's repeat frequency (rooms don't have a "one-time" case).
+export function roomCadenceLabel(decayRate) {
+  if (decayRate === 1) return 'Daily'
+  if (decayRate === 7) return 'Weekly'
+  if (decayRate % 7 === 0) return `Every ${decayRate / 7} weeks`
+  return `Every ${decayRate} days`
+}
