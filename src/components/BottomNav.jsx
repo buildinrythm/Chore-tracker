@@ -1,12 +1,11 @@
 import '../styles/Header.css'
 import { NavLink } from 'react-router-dom'
-import { Home, ListChecks, Users, BarChart3 } from 'lucide-react'
+import { Home, ListChecks, Users } from 'lucide-react'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', Icon: Home, end: true },
-  { to: '/tasks', label: 'Tasks', Icon: ListChecks },
-  { to: '/users', label: 'People', Icon: Users },
-  { to: '/analytics', label: 'Stats', Icon: BarChart3 },
+  { to: '/chores', label: 'Chores', Icon: ListChecks },
+  { to: '/household', label: 'Household', Icon: Users },
 ]
 
 function BottomNav() {

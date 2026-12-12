@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { supabase } from './supabase.js'
 import Dashboard from './components/Dashboard.jsx'
 import Login from './components/Login.jsx'
 import Onboarding from './components/Onboarding.jsx'
 import TasksPage from './components/TasksPage.jsx'
-import UsersPage from './components/UsersPage.jsx'
-import AnalyticsPage from './components/AnalyticsPage.jsx'
+import ChoreDetails from './components/ChoreDetails.jsx'
+import HouseholdPage from './components/HouseholdPage.jsx'
 import { useChoreData } from './hooks/useChoreData.js'
 
 function AuthenticatedApp() {
@@ -19,9 +19,12 @@ function AuthenticatedApp() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Dashboard />} />
-        <Route path="/tasks" element={<TasksPage />} />
-        <Route path="/users" element={<UsersPage />} />
-        <Route path="/analytics" element={<AnalyticsPage />} />
+        <Route path="/chores" element={<TasksPage />} />
+        <Route path="/chores/:id" element={<ChoreDetails />} />
+        <Route path="/household" element={<HouseholdPage />} />
+        <Route path="/tasks" element={<Navigate to="/chores" replace />} />
+        <Route path="/users" element={<Navigate to="/household" replace />} />
+        <Route path="/analytics" element={<Navigate to="/household" replace />} />
       </Routes>
     </BrowserRouter>
   )

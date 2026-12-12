@@ -23,7 +23,7 @@ function frequencyBucket(frequency) {
   return 'Other'
 }
 
-function AnalyticsPage() {
+function AnalyticsPage({ embedded = false }) {
   const { rooms, tasks, members, logs } = useChoreData()
 
   const trendData = lastNDays(7).map((date) => ({
@@ -51,7 +51,7 @@ function AnalyticsPage() {
 
   return (
     <>
-      <Header />
+      {!embedded && <Header />}
       <div className="analytics-grid">
         <div className="analytics-card">
           <h2>Completion Trend · 7 days</h2>

@@ -16,6 +16,27 @@ export function personColor(index) {
   return PERSON_COLORS[index % PERSON_COLORS.length]
 }
 
+// users.name may just be the email-local-part fallback set at signup
+// (join_household/create_household) rather than a real display name - this
+// is the one place that decision should be made, so the UI never shows a
+// raw username or email directly.
+export function displayName(member) {
+  return member?.name?.trim() || 'Someone'
+}
+
+export function initials(member) {
+  const name = member?.name?.trim()
+  if (!name) return '?'
+  const parts = name.split(/\s+/)
+  const first = parts[0]?.[0] || ''
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : ''
+  return (first + last).toUpperCase()
+}
+
+export function plural(count, noun) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`
+}
+
 export const roomColors = {
   'Kitchen': '#DCFCE6',
   'Bathroom': '#DBEAFF',
@@ -69,6 +90,7 @@ export function frequencyLabel(frequency) {
   if (!frequency) return 'One-time'
   if (frequency === 1) return 'Daily'
   if (frequency === 7) return 'Weekly'
+  if (frequency === 30) return 'Monthly'
   return `Every ${frequency} days`
 }
 
@@ -99,11 +121,13 @@ export function isSameDay(a, b) {
   return a.toDateString() === b.toDateString()
 }
 
+// Red means late, and nothing else; due soon/today is amber; fresh or just
+// done is green. Matches STATUS_COLORS in ChoreDetails.jsx.
 export const STATUS_TONE_COLORS = {
-  overdue: '#DC2626',
-  due: '#D97706',
-  fresh: '#16A34A',
-  done: '#1F4D3A',
+  overdue: 'var(--danger)',
+  due: 'var(--accent-ink)',
+  fresh: 'var(--primary)',
+  done: 'var(--primary-dark)',
 }
 
 // Human-readable version of a room's decay state, for display in place of

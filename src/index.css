@@ -1,13 +1,28 @@
 :root {
-  --primary: #4f46e5;
-  --primary-dark: #4338ca;
-  --header-gradient: linear-gradient(135deg, #7c5cf5 0%, #5b4fee 45%, #3b6df0 100%);
+  --primary: #2f6b57;
+  --primary-dark: #24574a;
+  --primary-soft: #e4efe9;
+  --accent: #d98a2b;
+  --accent-soft: #fbf0e0;
+  --accent-ink: #95591a;
+  --danger: #c8463b;
+  --danger-soft: #fbe6e3;
+  --bg: #f6f4ef;
+  --surface: #fff;
+  --ink: #1d2421;
+  --ink-2: #5d6662;
+  --ink-3: #8f9893;
+  --line: #e8e4db;
+
+  --header-gradient: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
   --tab-bar-height: 4.25rem;
 }
 
 html, body {
   height: 100%;
-  background: #f9fafb;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   /* Stop the iOS rubber-band bounce from revealing a mismatched color
      behind the content when the wrapped app is scrolled past its edges. */
   overscroll-behavior-y: none;

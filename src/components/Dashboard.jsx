@@ -133,7 +133,7 @@ function Dashboard() {
 
       <div className="home-section-header">
         <h2>This week</h2>
-        <Link to="/users">See all →</Link>
+        <Link to="/household">See all →</Link>
       </div>
       <div id="team-grid">
         {weeklyCounts.map(({ member, count }, index) => (

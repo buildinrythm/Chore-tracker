@@ -4,9 +4,8 @@ import BottomNav from './BottomNav.jsx'
 
 const HEADER_CONFIG = {
   '/': { eyebrow: 'Household', title: 'ChoreTracker' },
-  '/tasks': { title: 'Tasks' },
-  '/users': { title: 'People' },
-  '/analytics': { title: 'Stats', subtitle: 'Household insights' },
+  '/chores': { title: 'Chores' },
+  '/household': { title: 'Household' },
 }
 
 function Header({ subtitle, rightAction }) {

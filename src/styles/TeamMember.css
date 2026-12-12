@@ -53,5 +53,5 @@
 .tm-container p {
   margin: 0;
   font-size: 0.75rem;
-  color: #6b7280;
+  color: var(--ink-2);
 }

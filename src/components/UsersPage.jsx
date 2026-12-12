@@ -10,7 +10,7 @@ import '../styles/UsersPage.css'
 const RANK_STYLES = ['rank-gold', 'rank-silver', 'rank-bronze']
 const MEDALS = ['🥇', '🥈', '🥉']
 
-function UsersPage() {
+function UsersPage({ embedded = false }) {
   const { household, me, members, tasks, logs, loading, updateMyProfile } = useChoreData()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
@@ -65,14 +65,16 @@ function UsersPage() {
 
   return (
     <>
-      <Header
-        subtitle={`${members.length} household member${members.length === 1 ? '' : 's'}`}
-        rightAction={(
-          <button type="button" className="header-icon-btn" onClick={handleCopyInvite} aria-label="Copy invite code">
-            <Plus size={20} />
-          </button>
-        )}
-      />
+      {!embedded && (
+        <Header
+          subtitle={`${members.length} household member${members.length === 1 ? '' : 's'}`}
+          rightAction={(
+            <button type="button" className="header-icon-btn" onClick={handleCopyInvite} aria-label="Copy invite code">
+              <Plus size={20} />
+            </button>
+          )}
+        />
+      )}
 
       <div className="invite-banner">
         <div>
