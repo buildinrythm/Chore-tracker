@@ -119,7 +119,7 @@ administration, not quickly seeing what is late, due this week, or available
 to claim. The reference makes urgency, assignment, and the next action clear
 at a glance.
 
-**Status:** Implemented; awaiting review. Build and lint pass.
+**Status:** Implemented and approved to proceed. Build and lint pass.
 
 **Primary files:** `src/components/TasksPage.jsx`,
 `src/styles/TasksPage.css`, `src/components/Header.jsx`, and
@@ -160,6 +160,9 @@ at a glance.
 
 ### 3. Complete Chore Details
 
+**Status:** Implemented; awaiting review. Build and lint pass; installed and
+launched in the Android emulator for visual inspection.
+
 **Why:** A chore needs a clear place to understand its schedule, whose turn it
 is, and who completed it, without falling back to separate room-cleaning
 actions or unclear assignment state.
@@ -191,6 +194,9 @@ actions or unclear assignment state.
 - Joshua reviews this phase on the phone before Phase 4 starts.
 
 ### 4. Replace the legacy Household screen
+
+**Status:** Implemented; build and lint pass. Debug APK installed and inspected
+in the Android emulator. Awaiting phone review.
 
 **Why:** Fairness checks, invitations, room setup, and profile settings are
 currently scattered across legacy member and analytics views. A single
