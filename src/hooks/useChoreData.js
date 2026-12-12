@@ -75,15 +75,15 @@ export function useChoreData() {
   }
 
   async function addRoom(name) {
-    const { error } = await supabase.from('rooms').insert({
+    const { data, error } = await supabase.from('rooms').insert({
       name,
       household_id: household.id,
       decay_rate: 7,
       last_cleaned: new Date().toISOString(),
-    })
+    }).select().single()
     if (error) console.log(error)
     else await fetchAll()
-    return { error }
+    return { error, data }
   }
 
   async function updateRoom(roomId, { name, decayRate }) {

@@ -1,6 +1,7 @@
 import BottomNav from './BottomNav.jsx'
 import TeamMember from './TeamMember.jsx'
-import { Bell, Check, Plus } from 'lucide-react'
+import QuickAddSheet from './QuickAddSheet.jsx'
+import { Bell, Check, Plus, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useChoreData } from '../hooks/useChoreData.js'
@@ -75,10 +76,12 @@ function ChoreRow({ chore, room, action }) {
 function Dashboard() {
   const {
     rooms, tasks, members, logs, me,
-    addChore, completeChore, claimChore, assignChore,
+    addRoom, addChore, updateChore, completeChore, claimChore, assignChore,
   } = useChoreData()
   const [quickAddText, setQuickAddText] = useState('')
   const [toast, setToast] = useState(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [editingChore, setEditingChore] = useState(null)
 
   useEffect(() => {
     if (!toast) return
@@ -97,6 +100,24 @@ function Dashboard() {
       setQuickAddText('')
       setToast({ choreId: data.id })
     }
+  }
+
+  function handleOpenSheet() {
+    setEditingChore(null)
+    setSheetOpen(true)
+  }
+
+  function handleEditToast() {
+    const chore = tasks.find((task) => task.id === toast.choreId)
+    setToast(null)
+    if (chore) {
+      setEditingChore(chore)
+      setSheetOpen(true)
+    }
+  }
+
+  function handleSheetSubmit(fields) {
+    return editingChore ? updateChore(editingChore.id, fields) : addChore(fields)
   }
 
   const roomById = Object.fromEntries(rooms.map((room) => [room.id, room]))
@@ -149,6 +170,9 @@ function Dashboard() {
       </div>
 
       <form className="home-quickadd" onSubmit={handleQuickAdd}>
+        <button type="button" className="home-quickadd-more" onClick={handleOpenSheet} aria-label="More options">
+          <SlidersHorizontal size={18} />
+        </button>
         <input
           type="text"
           placeholder="What needs doing?"
@@ -163,7 +187,7 @@ function Dashboard() {
       {toast && (
         <div className="home-toast">
           <span>Added to Needs doing</span>
-          <Link to={`/chores/${toast.choreId}`} onClick={() => setToast(null)}>Edit</Link>
+          <button type="button" className="home-toast-edit" onClick={handleEditToast}>Edit</button>
         </div>
       )}
 
@@ -291,6 +315,18 @@ function Dashboard() {
       </div>
 
       <BottomNav />
+
+      {sheetOpen && (
+        <QuickAddSheet
+          onClose={() => setSheetOpen(false)}
+          initialChore={editingChore}
+          rooms={rooms}
+          members={members}
+          me={me}
+          addRoom={addRoom}
+          onSubmit={handleSheetSubmit}
+        />
+      )}
     </div>
   )
 }
