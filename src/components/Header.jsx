@@ -8,13 +8,13 @@ const HEADER_CONFIG = {
   '/household': { title: 'Household' },
 }
 
-function Header({ subtitle, rightAction }) {
+function Header({ subtitle, rightAction, className = '' }) {
   const location = useLocation()
   const config = HEADER_CONFIG[location.pathname] || { title: 'ChoreTracker' }
   const shownSubtitle = subtitle || config.subtitle
 
   return (
-    <div id="navbar">
+    <div id="navbar" className={className}>
       <div id="header-top">
         <div id="header-text">
           {config.eyebrow && <span id="header-eyebrow">{config.eyebrow}</span>}

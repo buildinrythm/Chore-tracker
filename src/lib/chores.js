@@ -9,11 +9,17 @@ export const roomIcons = {
 
 // Cycled by a member's position in the household's member list, so each
 // person keeps a consistent color across the dashboard, people, and stats
-// pages without needing a color stored on the row itself.
-const PERSON_COLORS = ['#FCA5A5', '#5EEAD4', '#FDE68A', '#67E8F9', '#C4B5FD', '#FDBA74']
+// pages without needing a color stored on the row itself. Paired text
+// colors are a matching dark shade of the same hue, not plain black.
+const PERSON_COLORS = ['#F4C7B8', '#BFE0D3', '#DCCDEB', '#FCA5A5', '#67E8F9', '#FDE68A']
+const PERSON_TEXT_COLORS = ['#4A2A20', '#1F4436', '#3A3046', '#7C2D12', '#164E63', '#78350F']
 
 export function personColor(index) {
   return PERSON_COLORS[index % PERSON_COLORS.length]
+}
+
+export function personTextColor(index) {
+  return PERSON_TEXT_COLORS[index % PERSON_TEXT_COLORS.length]
 }
 
 // users.name may just be the email-local-part fallback set at signup
@@ -87,7 +93,7 @@ export function timeAgo(date) {
 // positive integer N meaning "repeat every N days" - same unit as
 // rooms.decay_rate, so the two share the same mental model.
 export function frequencyLabel(frequency) {
-  if (!frequency) return 'One-time'
+  if (!frequency) return 'One-off'
   if (frequency === 1) return 'Daily'
   if (frequency === 7) return 'Weekly'
   if (frequency === 30) return 'Monthly'
@@ -263,22 +269,26 @@ export function guessRoom(name, rooms) {
 
 // A room's freshness is driven by its REPEATING chores specifically -
 // one-off chores don't represent an ongoing cleaning cadence for the room.
+// `percent` drives the progress bar: 100 = just done, 0 = at/past due,
+// taken from whichever repeating chore is closest to (or past) due.
 export function roomFreshness(room, chores) {
   const repeating = chores.filter((chore) => chore.room_id === room.id && chore.frequency)
-  if (repeating.length === 0) return { state: 'none', label: 'No chores yet' }
+  if (repeating.length === 0) return { state: 'none', label: 'No chores yet', percent: 0 }
 
-  let hasLate = false
-  let hasSoon = false
+  let state = 'fresh'
+  let minRatio = 1
 
   for (const chore of repeating) {
     const due = choreDueDate(chore)
     if (!due) continue
     const diffDays = (due - new Date()) / (1000 * 60 * 60 * 24)
-    if (diffDays < 0) hasLate = true
-    else if (diffDays <= chore.frequency / 3) hasSoon = true
+    const ratio = diffDays / chore.frequency
+    if (ratio < minRatio) minRatio = ratio
+    if (diffDays < 0) state = 'overdue'
+    else if (diffDays <= chore.frequency / 3 && state !== 'overdue') state = 'soon'
   }
 
-  if (hasLate) return { state: 'overdue', label: 'Overdue' }
-  if (hasSoon) return { state: 'soon', label: 'Soon' }
-  return { state: 'fresh', label: 'Fresh' }
+  const percent = Math.round(Math.max(0, Math.min(1, minRatio)) * 100)
+  const label = state === 'overdue' ? 'Overdue' : state === 'soon' ? 'Soon' : 'Fresh'
+  return { state, label, percent }
 }

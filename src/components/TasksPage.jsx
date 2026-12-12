@@ -1,225 +1,258 @@
-import Header from './Header.jsx'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Check, Plus } from 'lucide-react'
+import Header from './Header.jsx'
+import QuickAddSheet from './QuickAddSheet.jsx'
 import { useChoreData } from '../hooks/useChoreData.js'
-import { isOverdue, isCompletedInCurrentCycle, frequencyLabel, timeAgo, roomIcons } from '../lib/chores.js'
-import { AlertCircle, Filter, Pencil, Trash2, Plus, SlidersHorizontal } from 'lucide-react'
+import {
+  CHORE_STATUS_COLORS,
+  choreDueDate,
+  choreStatus,
+  compareChoresByUrgency,
+  displayName,
+  frequencyLabel,
+  initials,
+  isCompletedInCurrentCycle,
+  isOpenTask,
+  personColor,
+  personTextColor,
+  timeAgo,
+} from '../lib/chores.js'
 import '../styles/TasksPage.css'
 
 const FILTERS = [
-  { key: 'all', label: 'All Tasks' },
-  { key: 'overdue', label: 'Overdue' },
-  { key: 'completed', label: 'Completed' },
+  { key: 'everyone', label: 'Everyone' },
+  { key: 'mine', label: 'Mine' },
+  { key: 'available', label: 'Up for grabs' },
 ]
 
-const EMPTY_FORM = { name: '', roomId: '', assignedTo: '', frequency: 'once', dueDate: '' }
+const GROUPS = [
+  { key: 'late', label: 'Late' },
+  { key: 'thisWeek', label: 'This week' },
+  { key: 'later', label: 'Later' },
+  { key: 'done', label: 'Done recently' },
+]
 
-function frequencyToDb(freq) {
-  if (freq === 'daily') return 1
-  if (freq === 'weekly') return 7
-  return null
+const RECENTLY_DONE_MS = 7 * 24 * 60 * 60 * 1000
+
+function isDoneRecently(task, now) {
+  if (!task.last_completed || !isCompletedInCurrentCycle(task)) return false
+  const completedAt = new Date(task.last_completed).getTime()
+  return completedAt <= now && now - completedAt <= RECENTLY_DONE_MS
 }
 
-function frequencyFromDb(freq) {
-  if (freq === 1) return 'daily'
-  if (freq === 7) return 'weekly'
-  return 'once'
+function groupForChore(chore, now, endOfWeek) {
+  if (isDoneRecently(chore, now)) return 'done'
+  if (!isOpenTask(chore)) return null
+
+  const status = choreStatus(chore)
+  if (status.state === 'late') return 'late'
+
+  const due = choreDueDate(chore)
+  if (due && due <= endOfWeek) return 'thisWeek'
+  return 'later'
 }
 
-function TaskFields({ form, setForm, rooms, members }) {
+function ChoreRow({ chore, members, room, now, onClaim, onComplete, pending }) {
+  const assigneeIndex = members.findIndex((member) => member.id === chore.assigned_to)
+  const assignee = members[assigneeIndex]
+  const creator = members.find((member) => member.id === chore.created_by)
+  const status = choreStatus(chore)
+  const completed = isDoneRecently(chore, now)
+
   return (
-    <>
-      <input
-        type="text"
-        placeholder="Task name"
-        value={form.name}
-        onChange={(e) => setForm({ ...form, name: e.target.value })}
-        required
-      />
-      <select value={form.roomId} onChange={(e) => setForm({ ...form, roomId: e.target.value })} required>
-        <option value="">Room...</option>
-        {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
-      </select>
-      <select value={form.assignedTo} onChange={(e) => setForm({ ...form, assignedTo: e.target.value })}>
-        <option value="">Unassigned</option>
-        {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
-      </select>
-      <select value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })}>
-        <option value="once">Once</option>
-        <option value="daily">Daily</option>
-        <option value="weekly">Weekly</option>
-      </select>
-      {form.frequency === 'once' && (
-        <input
-          type="date"
-          value={form.dueDate}
-          onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
-        />
+    <article className={`chores-row${completed ? ' chores-row-completed' : ''}`}>
+      <Link to={`/chores/${chore.id}`} className="chores-row-link" aria-label={`View ${chore.name}`}>
+        {assignee ? (
+          <span
+            className="chores-avatar"
+            style={{ backgroundColor: personColor(assigneeIndex), color: personTextColor(assigneeIndex) }}
+            aria-hidden="true"
+          >
+            {assignee.avatar && assignee.avatar !== '🙂' ? assignee.avatar : initials(assignee)}
+          </span>
+        ) : (
+          <span className="chores-avatar chores-avatar-unassigned" aria-label="Unassigned" />
+        )}
+        <span className="chores-row-copy">
+          <span className="chores-row-name">{chore.name}</span>
+          <span className={`chores-row-due chores-due-${status.state}`}>
+            {completed ? `Done ${timeAgo(chore.last_completed)}` : status.label}
+          </span>
+          <span className="chores-row-meta">
+            {room && <>{room.name} · </>}
+            {frequencyLabel(chore.frequency)}
+            {chore.rotation?.length ? ' · takes turns' : ''}
+            {creator ? ` · from ${displayName(creator)}` : ''}
+          </span>
+        </span>
+      </Link>
+
+      {isOpenTask(chore) && assignee ? (
+        <button
+          type="button"
+          className="chores-complete-button"
+          aria-label={`Mark ${chore.name} complete`}
+          disabled={pending}
+          onClick={() => onComplete(chore)}
+        >
+          <Check size={22} strokeWidth={2.5} />
+        </button>
+      ) : isOpenTask(chore) ? (
+        <button
+          type="button"
+          className="chores-claim-button"
+          disabled={pending}
+          onClick={() => onClaim(chore)}
+        >
+          {pending ? 'Claiming…' : "I'll do it"}
+        </button>
+      ) : (
+        <span className="chores-done-check" aria-label="Completed">
+          <Check size={22} strokeWidth={2.5} />
+        </span>
       )}
-    </>
+    </article>
   )
 }
 
-function taskToForm(task) {
-  return {
-    name: task.name,
-    roomId: String(task.room_id),
-    assignedTo: task.assigned_to || '',
-    frequency: frequencyFromDb(task.frequency),
-    dueDate: task.due_date || '',
-  }
-}
-
 function TasksPage() {
-  const { rooms, tasks, members, addTask, updateTask, deleteTask, markTaskComplete } = useChoreData()
-  const [filter, setFilter] = useState('all')
-  const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState(EMPTY_FORM)
-  const [editingTaskId, setEditingTaskId] = useState(null)
-  const [editForm, setEditForm] = useState(EMPTY_FORM)
+  const {
+    rooms,
+    tasks,
+    members,
+    me,
+    addRoom,
+    addChore,
+    claimChore,
+    completeChore,
+  } = useChoreData()
+  const [filter, setFilter] = useState('everyone')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [pendingClaimIds, setPendingClaimIds] = useState([])
+  const [errorMessage, setErrorMessage] = useState('')
+  const [now] = useState(() => new Date())
 
-  const memberById = Object.fromEntries(members.map((member) => [member.id, member]))
-  const roomById = Object.fromEntries(rooms.map((room) => [room.id, room]))
+  const weekEnd = new Date(now)
+  weekEnd.setHours(23, 59, 59, 999)
+  weekEnd.setDate(weekEnd.getDate() + (6 - weekEnd.getDay()))
 
-  const filteredTasks = tasks.filter((task) => {
-    if (filter === 'overdue') return isOverdue(task)
-    if (filter === 'completed') return isCompletedInCurrentCycle(task)
+  const matchingTasks = tasks.filter((task) => {
+    if (filter === 'mine') return task.assigned_to === me.id
+    if (filter === 'available') return !task.assigned_to && isOpenTask(task)
     return true
   })
 
-  async function handleAddTask(e) {
-    e.preventDefault()
-    if (!form.name.trim() || !form.roomId) return
-
-    const { error } = await addTask({
-      roomId: form.roomId,
-      name: form.name.trim(),
-      assignedTo: form.assignedTo || null,
-      frequency: frequencyToDb(form.frequency),
-      dueDate: form.frequency === 'once' ? (form.dueDate || null) : null,
-    })
-    if (!error) {
-      setForm(EMPTY_FORM)
-      setShowForm(false)
-    }
+  const groups = Object.fromEntries(GROUPS.map(({ key }) => [key, []]))
+  for (const task of matchingTasks) {
+    const group = groupForChore(task, now, weekEnd)
+    if (group) groups[group].push(task)
   }
 
-  function startEditing(task) {
-    setEditingTaskId(task.id)
-    setEditForm(taskToForm(task))
+  groups.late.sort(compareChoresByUrgency)
+  groups.thisWeek.sort(compareChoresByUrgency)
+  groups.later.sort(compareChoresByUrgency)
+  groups.done.sort((a, b) => new Date(b.last_completed) - new Date(a.last_completed))
+  groups.done = groups.done.slice(0, 10)
+
+  const filterCounts = {
+    mine: tasks.filter((task) => task.assigned_to === me.id && isOpenTask(task)).length,
+    available: tasks.filter((task) => !task.assigned_to && isOpenTask(task)).length,
   }
 
-  async function handleUpdateTask(e) {
-    e.preventDefault()
-    if (!editForm.name.trim() || !editForm.roomId) return
-
-    const { error } = await updateTask(editingTaskId, {
-      name: editForm.name.trim(),
-      roomId: editForm.roomId,
-      assignedTo: editForm.assignedTo || null,
-      frequency: frequencyToDb(editForm.frequency),
-      dueDate: editForm.dueDate,
-    })
-    if (!error) setEditingTaskId(null)
+  async function handleClaim(chore) {
+    setErrorMessage('')
+    setPendingClaimIds((current) => [...current, chore.id])
+    const { error } = await claimChore(chore)
+    setPendingClaimIds((current) => current.filter((id) => id !== chore.id))
+    if (error) setErrorMessage(`Couldn't claim "${chore.name}". Please try again.`)
   }
 
-  function handleDeleteTask(task) {
-    if (window.confirm(`Delete "${task.name}"?`)) deleteTask(task.id)
+  async function handleComplete(chore) {
+    setErrorMessage('')
+    setPendingClaimIds((current) => [...current, chore.id])
+    const { error } = await completeChore(chore)
+    setPendingClaimIds((current) => current.filter((id) => id !== chore.id))
+    if (error) setErrorMessage(`Couldn't complete "${chore.name}". Please try again.`)
   }
 
-  const activeFilter = FILTERS.find((f) => f.key === filter)
+  function filterLabel(item) {
+    if (item.key === 'mine') return `${item.label} ${filterCounts.mine}`
+    if (item.key === 'available') return `${item.label} ${filterCounts.available}`
+    return item.label
+  }
 
   return (
-    <>
-      <Header rightAction={(
-        <button type="button" className="header-icon-btn" onClick={() => setShowForm((v) => !v)} aria-label="Add task">
-          <SlidersHorizontal size={20} />
-        </button>
-      )} />
-      <div className="tasks-toolbar">
-        <div className="tasks-filter">
-          <span className="tasks-filter-label"><Filter size={16} /> Filter:</span>
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              className={`filter-pill filter-${f.key}${filter === f.key ? ' active' : ''}`}
-              onClick={() => setFilter(f.key)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+    <div className="chores-page">
+      <Header
+        className="chores-page-header"
+        rightAction={(
+          <button type="button" className="chores-add-button" onClick={() => setSheetOpen(true)} aria-label="Add chore">
+            <Plus size={30} strokeWidth={2.25} />
+          </button>
+        )}
+      />
+
+      <div className="chores-filter" role="group" aria-label="Filter chores">
+        {FILTERS.map((item) => (
+          <button
+            key={item.key}
+            id={`chores-filter-${item.key}`}
+            type="button"
+            aria-pressed={filter === item.key}
+            className={`chores-filter-option${filter === item.key ? ' active' : ''}`}
+            onClick={() => setFilter(item.key)}
+          >
+            {filterLabel(item)}
+          </button>
+        ))}
       </div>
 
-      {showForm && (
-        <form className="task-form" onSubmit={handleAddTask}>
-          <TaskFields form={form} setForm={setForm} rooms={rooms} members={members} />
-          <button type="submit" className="btn-primary">Add</button>
-        </form>
+      {errorMessage && <p className="chores-error" role="alert">{errorMessage}</p>}
+
+      {GROUPS.map(({ key, label }) => {
+        const groupTasks = groups[key]
+        if (groupTasks.length === 0) return null
+
+        return (
+          <section className="chores-section" key={key} aria-labelledby={`chores-group-${key}`}>
+            <h2 className="chores-section-title" id={`chores-group-${key}`}>
+              {label} <span>{groupTasks.length}</span>
+            </h2>
+            <div className="chores-card">
+              {groupTasks.map((chore) => (
+                <ChoreRow
+                  key={chore.id}
+                  chore={chore}
+                  members={members}
+                  room={rooms.find((item) => item.id === chore.room_id)}
+                  now={now}
+                  pending={pendingClaimIds.includes(chore.id)}
+                  onClaim={handleClaim}
+                  onComplete={handleComplete}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      })}
+
+      {Object.values(groups).every((group) => group.length === 0) && (
+        <p className="chores-empty">No chores to show here.</p>
       )}
 
-      <h2 className="tasks-heading">{activeFilter.label} ({filteredTasks.length})</h2>
-
-      <div className="task-list">
-        {filteredTasks.map((task) => {
-          if (editingTaskId === task.id) {
-            return (
-              <form key={task.id} className="task-form task-edit-form" onSubmit={handleUpdateTask}>
-                <TaskFields form={editForm} setForm={setEditForm} rooms={rooms} members={members} />
-                <button type="submit" className="btn-primary">Save</button>
-                <button type="button" className="btn-secondary" onClick={() => setEditingTaskId(null)}>Cancel</button>
-              </form>
-            )
-          }
-
-          const overdue = isOverdue(task)
-          const completed = isCompletedInCurrentCycle(task)
-          const assignee = memberById[task.assigned_to]
-          const room = roomById[task.room_id]
-
-          return (
-            <div key={task.id} className={`task-row${overdue ? ' overdue' : ''}${completed ? ' completed' : ''}`}>
-              <div className="task-row-top">
-                <div className="task-row-title">
-                  {task.name}
-                  {overdue && <AlertCircle size={16} color="#dc2626" />}
-                </div>
-                <span className="task-category-badge">{frequencyLabel(task.frequency)}</span>
-              </div>
-              <div className="task-row-meta">
-                {assignee && (
-                  <span className="task-assignee">
-                    <span className="task-assignee-avatar">{assignee.avatar}</span> {assignee.name}
-                  </span>
-                )}
-                {room && <span>{roomIcons[room.name] || '🏠'} {room.name}</span>}
-                {completed && task.last_completed && (
-                  <span className="task-completed-by">✓ {timeAgo(task.last_completed)}</span>
-                )}
-              </div>
-              <div className="task-row-actions">
-                {!(completed && !task.frequency) && (
-                  <button type="button" className="btn-primary" onClick={() => markTaskComplete(task)}>
-                    Mark Complete
-                  </button>
-                )}
-                <button type="button" className="icon-btn" onClick={() => startEditing(task)} aria-label={`Edit ${task.name}`}>
-                  <Pencil size={16} />
-                </button>
-                <button type="button" className="icon-btn" onClick={() => handleDeleteTask(task)} aria-label={`Delete ${task.name}`}>
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            </div>
-          )
-        })}
-        {filteredTasks.length === 0 && <p className="tasks-empty">No tasks here.</p>}
-      </div>
-
-      <button type="button" className="fab" onClick={() => setShowForm((v) => !v)} aria-label="Add task">
-        <Plus size={24} />
-      </button>
-    </>
+      {sheetOpen && (
+        <QuickAddSheet
+          onClose={() => setSheetOpen(false)}
+          initialChore={null}
+          rooms={rooms}
+          members={members}
+          me={me}
+          addRoom={addRoom}
+          onSubmit={addChore}
+        />
+      )}
+    </div>
   )
 }
 
