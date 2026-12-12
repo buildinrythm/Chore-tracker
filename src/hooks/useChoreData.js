@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase.js'
+import { endOfWeek } from '../lib/chores.js'
 
 export function useChoreData() {
   const [household, setHousehold] = useState(null)
@@ -115,11 +116,90 @@ export function useChoreData() {
   async function addTask({ roomId, name, assignedTo, frequency, dueDate }) {
     const { error } = await supabase.from('tasks').insert({
       room_id: roomId,
+      household_id: household.id,
       name,
       assigned_to: assignedTo || null,
       frequency: frequency || null,
       due_date: frequency ? null : (dueDate || null),
     })
+    if (error) console.log(error)
+    else await fetchAll()
+    return { error }
+  }
+
+  // room is optional, created_by tracks who asked for it (for "Waiting on
+  // others"), and a one-off chore always gets a due date - defaulting to
+  // the end of this week when none is given.
+  async function addChore({ name, roomId, assignedTo, dueDate, frequency, rotation }) {
+    const { error } = await supabase.from('tasks').insert({
+      household_id: household.id,
+      room_id: roomId || null,
+      name,
+      assigned_to: assignedTo || null,
+      created_by: me.id,
+      frequency: frequency || null,
+      due_date: frequency ? null : (dueDate || endOfWeek().toISOString().slice(0, 10)),
+      rotation: rotation && rotation.length > 0 ? rotation : null,
+    })
+    if (error) console.log(error)
+    else await fetchAll()
+    return { error }
+  }
+
+  async function updateChore(choreId, { name, roomId, assignedTo, dueDate, frequency, rotation }) {
+    const { error } = await supabase
+      .from('tasks')
+      .update({
+        name,
+        room_id: roomId || null,
+        assigned_to: assignedTo || null,
+        frequency: frequency || null,
+        due_date: frequency ? null : (dueDate || endOfWeek().toISOString().slice(0, 10)),
+        rotation: rotation && rotation.length > 0 ? rotation : null,
+      })
+      .eq('id', choreId)
+    if (error) console.log(error)
+    else await fetchAll()
+    return { error }
+  }
+
+  async function deleteChore(choreId) {
+    const { error } = await supabase.from('tasks').delete().eq('id', choreId)
+    if (error) console.log(error)
+    else await fetchAll()
+    return { error }
+  }
+
+  // Credits whoever actually ticked it off (auth.uid(), inside the RPC) and
+  // advances the chore's rotation, if it has one - both handled server-side
+  // in one transaction so they can't drift apart.
+  async function completeChore(chore) {
+    const { error } = await supabase.rpc('complete_chore', { chore_id: chore.id })
+    if (error) console.log(error)
+    else await fetchAll()
+    return { error }
+  }
+
+  // "I'll do it" on an unassigned chore.
+  async function claimChore(chore) {
+    const { error } = await supabase.rpc('claim_chore', { chore_id: chore.id })
+    if (error) console.log(error)
+    else await fetchAll()
+    return { error }
+  }
+
+  // "Ask [name]" from Mum's "Waiting on others" - handing an unclaimed
+  // chore to a specific person, as opposed to claiming it for yourself.
+  async function assignChore(chore, userId) {
+    const { error } = await supabase.from('tasks').update({ assigned_to: userId }).eq('id', chore.id)
+    if (error) console.log(error)
+    else await fetchAll()
+    return { error }
+  }
+
+  // Moves a rotating chore's turn on without crediting anyone.
+  async function skipTurn(chore) {
+    const { error } = await supabase.rpc('skip_turn', { chore_id: chore.id })
     if (error) console.log(error)
     else await fetchAll()
     return { error }
@@ -148,26 +228,12 @@ export function useChoreData() {
     return { error }
   }
 
+  // Kept for TasksPage/RoomCard, which still call this directly - it now
+  // just forwards to completeChore, which correctly credits whoever
+  // tapped it (not whoever the chore was assigned to) and advances any
+  // rotation. Both will switch to calling completeChore directly in Phase 5.
   async function markTaskComplete(task) {
-    const completedAt = new Date().toISOString()
-    const { error: taskError } = await supabase
-      .from('tasks')
-      .update({ last_completed: completedAt })
-      .eq('id', task.id)
-    if (taskError) {
-      console.log(taskError)
-      return { error: taskError }
-    }
-
-    if (task.assigned_to) {
-      const { error: logError } = await supabase
-        .from('logs')
-        .insert({ task_id: task.id, room_id: task.room_id, user_id: task.assigned_to, completed_at: completedAt })
-      if (logError) console.log(logError)
-    }
-
-    await fetchAll()
-    return { error: null }
+    return completeChore(task)
   }
 
   async function updateMyProfile({ name, avatar }) {
@@ -197,6 +263,13 @@ export function useChoreData() {
     updateTask,
     deleteTask,
     markTaskComplete,
+    addChore,
+    updateChore,
+    deleteChore,
+    completeChore,
+    claimChore,
+    assignChore,
+    skipTurn,
     updateMyProfile,
   }
 }

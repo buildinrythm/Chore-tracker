@@ -37,6 +37,12 @@ export function startOfWeek() {
   return date
 }
 
+export function endOfWeek() {
+  const date = startOfWeek()
+  date.setDate(date.getDate() + 6)
+  return date
+}
+
 export function getDecayPercentage(lastCleanedDate, maxDays = 7) {
   const now = new Date()
   const lastCleaned = new Date(lastCleanedDate)
@@ -126,4 +132,68 @@ export function roomCadenceLabel(decayRate) {
   if (decayRate === 7) return 'Weekly'
   if (decayRate % 7 === 0) return `Every ${decayRate / 7} weeks`
   return `Every ${decayRate} days`
+}
+
+// A one-off chore's due date is due_date itself; a repeating chore's next
+// due date is its last cycle's anchor (last_completed, or created_at before
+// it's ever been done) plus its cadence.
+export function choreDueDate(chore) {
+  if (!chore.frequency) {
+    return chore.due_date ? new Date(chore.due_date) : null
+  }
+  const anchor = new Date(chore.last_completed || chore.created_at)
+  const due = new Date(anchor)
+  due.setDate(due.getDate() + chore.frequency)
+  return due
+}
+
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+function formatDueDay(date) {
+  const diffDays = Math.round((date - startOfToday()) / (1000 * 60 * 60 * 24))
+  if (diffDays === 1) return 'tomorrow'
+  if (diffDays > 1 && diffDays < 7) return WEEKDAY_NAMES[date.getDay()]
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+// late | today | soon | later | done, plus a short human label for display.
+export function choreStatus(chore) {
+  if (isCompletedInCurrentCycle(chore)) {
+    return { state: 'done', label: `Done ${timeAgo(chore.last_completed)}` }
+  }
+
+  const due = choreDueDate(chore)
+  if (!due) return { state: 'later', label: 'No due date' }
+
+  const diffDays = Math.round((due - startOfToday()) / (1000 * 60 * 60 * 24))
+
+  if (diffDays < 0) {
+    const days = -diffDays
+    return { state: 'late', label: `${days} day${days === 1 ? '' : 's'} late` }
+  }
+  if (diffDays === 0) return { state: 'today', label: 'Due today' }
+  if (diffDays <= 2) return { state: 'soon', label: `Due ${formatDueDay(due)}` }
+  return { state: 'later', label: `Due ${formatDueDay(due)}` }
+}
+
+// A room's freshness is driven by its REPEATING chores specifically -
+// one-off chores don't represent an ongoing cleaning cadence for the room.
+export function roomFreshness(room, chores) {
+  const repeating = chores.filter((chore) => chore.room_id === room.id && chore.frequency)
+  if (repeating.length === 0) return { state: 'none', label: 'No chores yet' }
+
+  let hasLate = false
+  let hasSoon = false
+
+  for (const chore of repeating) {
+    const due = choreDueDate(chore)
+    if (!due) continue
+    const diffDays = (due - new Date()) / (1000 * 60 * 60 * 24)
+    if (diffDays < 0) hasLate = true
+    else if (diffDays <= chore.frequency / 3) hasSoon = true
+  }
+
+  if (hasLate) return { state: 'overdue', label: 'Overdue' }
+  if (hasSoon) return { state: 'soon', label: 'Soon' }
+  return { state: 'fresh', label: 'Fresh' }
 }
