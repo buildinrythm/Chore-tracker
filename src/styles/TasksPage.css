@@ -216,6 +216,31 @@
   color: white;
 }
 
+.chores-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+}
+
+.chores-delete-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 2.25rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.chores-delete-button:disabled {
+  opacity: 0.5;
+}
+
 .chores-claim-button {
   min-width: 6.25rem;
   min-height: 3.25rem;

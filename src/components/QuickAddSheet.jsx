@@ -93,6 +93,10 @@ function QuickAddSheet({ onClose, initialChore, rooms, members, me, addRoom, onS
 
   async function handleCreateRoom(e) {
     e.preventDefault()
+    // Submit events bubble, and this form is nested inside the chore form -
+    // without this, submitting it also fires the outer form's handleSubmit
+    // and closes the whole sheet before the room is even created.
+    e.stopPropagation()
     if (!newRoomName.trim()) return
     const { error, data } = await addRoom(newRoomName.trim())
     if (!error && data) selectRoom(data.id)
@@ -120,7 +124,11 @@ function QuickAddSheet({ onClose, initialChore, rooms, members, me, addRoom, onS
 
     let rotation = null
     if (frequency && takeTurns && members.length > 0) {
-      const startId = assignedTo || members[0].id
+      // "Who" defaults to Anyone (assignedTo null), which doesn't mean
+      // anything for a rotation - it needs a defined starting turn. Default
+      // to the creator, matching ChoreDetails' handleTurnsChange, rather than
+      // silently picking whichever member happens to be first in the list.
+      const startId = assignedTo || me.id
       const startIndex = members.findIndex((member) => member.id === startId)
       const ordered = startIndex >= 0 ? [...members.slice(startIndex), ...members.slice(0, startIndex)] : members
       rotation = ordered.map((member) => member.id)

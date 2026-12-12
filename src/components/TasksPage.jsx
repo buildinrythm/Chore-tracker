@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Plus } from 'lucide-react'
+import { Check, Plus, X } from 'lucide-react'
 import Header from './Header.jsx'
 import QuickAddSheet from './QuickAddSheet.jsx'
 import { useChoreData } from '../hooks/useChoreData.js'
@@ -53,7 +53,7 @@ function groupForChore(chore, now, endOfWeek) {
   return 'later'
 }
 
-function ChoreRow({ chore, members, room, now, onClaim, onComplete, pending }) {
+function ChoreRow({ chore, members, room, now, onClaim, onComplete, onDelete, pending }) {
   const assigneeIndex = members.findIndex((member) => member.id === chore.assigned_to)
   const assignee = members[assigneeIndex]
   const creator = members.find((member) => member.id === chore.created_by)
@@ -108,8 +108,19 @@ function ChoreRow({ chore, members, room, now, onClaim, onComplete, pending }) {
           {pending ? 'Claiming…' : "I'll do it"}
         </button>
       ) : (
-        <span className="chores-done-check" aria-label="Completed">
-          <Check size={22} strokeWidth={2.5} />
+        <span className="chores-row-actions">
+          <span className="chores-done-check" aria-label="Completed">
+            <Check size={22} strokeWidth={2.5} />
+          </span>
+          <button
+            type="button"
+            className="chores-delete-button"
+            aria-label={`Delete ${chore.name}`}
+            disabled={pending}
+            onClick={() => onDelete(chore)}
+          >
+            <X size={18} />
+          </button>
         </span>
       )}
     </article>
@@ -126,6 +137,7 @@ function TasksPage() {
     addChore,
     claimChore,
     completeChore,
+    deleteChore,
   } = useChoreData()
   const [filter, setFilter] = useState('everyone')
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -174,6 +186,13 @@ function TasksPage() {
     const { error } = await completeChore(chore)
     setPendingClaimIds((current) => current.filter((id) => id !== chore.id))
     if (error) setErrorMessage(`Couldn't complete "${chore.name}". Please try again.`)
+  }
+
+  async function handleDelete(chore) {
+    if (!window.confirm(`Delete "${chore.name}"? This cannot be undone.`)) return
+    setErrorMessage('')
+    const { error } = await deleteChore(chore.id)
+    if (error) setErrorMessage(`Couldn't delete "${chore.name}". Please try again.`)
   }
 
   function filterLabel(item) {
@@ -230,6 +249,7 @@ function TasksPage() {
                   pending={pendingClaimIds.includes(chore.id)}
                   onClaim={handleClaim}
                   onComplete={handleComplete}
+                  onDelete={handleDelete}
                 />
               ))}
             </div>
