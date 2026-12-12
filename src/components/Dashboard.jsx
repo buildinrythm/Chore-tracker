@@ -1,14 +1,15 @@
 import BottomNav from './BottomNav.jsx'
-import RoomCard from './RoomCard.jsx'
 import TeamMember from './TeamMember.jsx'
-import { Bell } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Bell, Check, Plus } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useChoreData } from '../hooks/useChoreData.js'
-import { isOverdue, isOpenTask, isSameDay, roomIcons, roomColors, personColor, roomStatusInfo, startOfWeek } from '../lib/chores.js'
+import {
+  isSameDay, isOpenTask, isCompletedInCurrentCycle, isDoneRecently, roomIcons, roomColors, personColor,
+  startOfWeek, displayName, initials, guessRoom, choreStatus, choreDueDate,
+  compareChoresByUrgency, CHORE_STATUS_COLORS, roomFreshness,
+} from '../lib/chores.js'
 import '../styles/Dashboard.css'
-
-const STATUS_PRIORITY = { overdue: 0, due: 1, fresh: 2, done: 3 }
 
 function greetingForHour(hour) {
   if (hour < 12) return 'Morning'
@@ -16,37 +17,114 @@ function greetingForHour(hour) {
   return 'Evening'
 }
 
+function avatarFor(member) {
+  return member.avatar && member.avatar !== '🙂' ? member.avatar : initials(member)
+}
+
+function choreContextLine(chore, room, creator, me) {
+  const parts = []
+  if (creator && creator.id !== me.id) parts.push(`${displayName(creator)} asked you`)
+  parts.push(choreStatus(chore).label)
+  if (room) parts.push(room.name)
+  return parts.join(' · ')
+}
+
+function leastLoadedMember(members, tasks, excludeId) {
+  const candidates = members.filter((member) => member.id !== excludeId)
+  if (candidates.length === 0) return null
+  return candidates.reduce((best, member) => {
+    const load = tasks.filter((task) => task.assigned_to === member.id && isOpenTask(task)).length
+    const bestLoad = tasks.filter((task) => task.assigned_to === best.id && isOpenTask(task)).length
+    return load < bestLoad ? member : best
+  })
+}
+
+function UpNextCard({ chore, room, contextLine, onComplete }) {
+  return (
+    <div className="up-next-card">
+      {room && (
+        <span className="up-next-icon" style={{ backgroundColor: roomColors[room.name] || '#DCFCE6' }}>
+          {roomIcons[room.name] || '🏠'}
+        </span>
+      )}
+      <div className="up-next-body">
+        <span className="up-next-eyebrow">Up Next</span>
+        <h2>{chore.name}</h2>
+        <p className="up-next-status">{contextLine}</p>
+      </div>
+      <button type="button" className="up-next-done" onClick={onComplete}>✓ Mark as done</button>
+    </div>
+  )
+}
+
+function ChoreRow({ chore, room, action }) {
+  const status = choreStatus(chore)
+  return (
+    <div className="chore-row">
+      <div className="chore-row-text">
+        <p className="chore-row-name">{chore.name}</p>
+        <p className="chore-row-meta" style={{ color: CHORE_STATUS_COLORS[status.state] }}>
+          {status.label}{room ? ` · ${room.name}` : ''}
+        </p>
+      </div>
+      {action}
+    </div>
+  )
+}
+
 function Dashboard() {
-  const { rooms, tasks, members, logs, me, addRoom, updateRoom, deleteRoom, markRoomCleaned } = useChoreData()
-  const [addingRoom, setAddingRoom] = useState(false)
-  const [newRoomName, setNewRoomName] = useState('')
+  const {
+    rooms, tasks, members, logs, me,
+    addChore, completeChore, claimChore, assignChore,
+  } = useChoreData()
+  const [quickAddText, setQuickAddText] = useState('')
+  const [toast, setToast] = useState(null)
 
-  async function handleAddRoom(e) {
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(null), 4000)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  async function handleQuickAdd(e) {
     e.preventDefault()
-    if (!newRoomName.trim()) return
+    const name = quickAddText.trim()
+    if (!name) return
 
-    const { error } = await addRoom(newRoomName.trim())
-    if (!error) {
-      setNewRoomName('')
-      setAddingRoom(false)
+    const guessedRoom = guessRoom(name, rooms)
+    const { error, data } = await addChore({ name, roomId: guessedRoom?.id })
+    if (!error && data) {
+      setQuickAddText('')
+      setToast({ choreId: data.id })
     }
   }
 
+  const roomById = Object.fromEntries(rooms.map((room) => [room.id, room]))
+  const memberById = Object.fromEntries(members.map((member) => [member.id, member]))
+
   const today = new Date()
   const completedToday = tasks.filter((task) => task.last_completed && isSameDay(new Date(task.last_completed), today)).length
-  const overdueTasks = tasks.filter(isOverdue)
+  const overdueTasks = tasks.filter((task) => choreStatus(task).state === 'late')
 
-  const roomsWithStatus = useMemo(
-    () => rooms.map((room) => ({ room, status: roomStatusInfo(room) })),
-    [rooms]
-  )
+  const myOpenChores = tasks
+    .filter((task) => task.assigned_to === me.id && isOpenTask(task))
+    .sort(compareChoresByUrgency)
 
-  const upNext = useMemo(() => {
-    if (roomsWithStatus.length === 0) return null
-    return [...roomsWithStatus].sort((a, b) => STATUS_PRIORITY[a.status.tone] - STATUS_PRIORITY[b.status.tone])[0]
-  }, [roomsWithStatus])
+  const nextUpcoming = tasks
+    .filter((task) => task.assigned_to === me.id && isCompletedInCurrentCycle(task))
+    .map((task) => ({ task, due: choreDueDate(task) }))
+    .filter((entry) => entry.due)
+    .sort((a, b) => a.due - b.due)[0]
 
-  const roomsToCleanCount = roomsWithStatus.filter((r) => r.status.tone === 'overdue').length
+  const needsDoing = tasks.filter((task) => !task.assigned_to && isOpenTask(task)).sort(compareChoresByUrgency)
+
+  const waitingOnOthers = tasks.filter((task) => {
+    if (task.created_by !== me.id || task.assigned_to === me.id) return false
+    if (!task.frequency && isCompletedInCurrentCycle(task) && !isDoneRecently(task, today)) return false
+    return true
+  })
+
+  const roomsToCleanCount = rooms.filter((room) => roomFreshness(room, tasks).state === 'overdue').length
 
   const weekStart = startOfWeek()
   const weeklyCounts = members.map((member) => ({
@@ -70,19 +148,22 @@ function Dashboard() {
         </button>
       </div>
 
-      {upNext && (
-        <div className="up-next-card">
-          <span className="up-next-icon" style={{ backgroundColor: roomColors[upNext.room.name] || '#DCFCE6' }}>
-            {roomIcons[upNext.room.name] || '🏠'}
-          </span>
-          <div className="up-next-body">
-            <span className="up-next-eyebrow">Up Next</span>
-            <h2>{upNext.room.name}</h2>
-            <p className={`up-next-status tone-${upNext.status.tone}`}>{upNext.status.label}</p>
-          </div>
-          <button type="button" className="up-next-done" onClick={() => markRoomCleaned(upNext.room.id)}>
-            ✓ Mark as done
-          </button>
+      <form className="home-quickadd" onSubmit={handleQuickAdd}>
+        <input
+          type="text"
+          placeholder="What needs doing?"
+          value={quickAddText}
+          onChange={(e) => setQuickAddText(e.target.value)}
+        />
+        <button type="submit" className="home-quickadd-btn" aria-label="Add chore">
+          <Plus size={20} />
+        </button>
+      </form>
+
+      {toast && (
+        <div className="home-toast">
+          <span>Added to Needs doing</span>
+          <Link to={`/chores/${toast.choreId}`} onClick={() => setToast(null)}>Edit</Link>
         </div>
       )}
 
@@ -93,43 +174,86 @@ function Dashboard() {
       </div>
 
       <div className="home-section-header">
-        <h2>Rooms <span className="home-count">{rooms.length}</span></h2>
+        <h2>Your chores</h2>
       </div>
 
-      <div className="home-room-list">
-        {rooms.map((room) => {
-          const openTasksCount = tasks.filter((task) => task.room_id === room.id && isOpenTask(task)).length
-
-          return (
-            <RoomCard
-              key={room.id}
-              room={room}
-              color={roomColors[room.name] || '#DCFCE6'}
-              icon={roomIcons[room.name] || '🏠'}
-              openTasksCount={openTasksCount}
-              onMarkCleaned={() => markRoomCleaned(room.id)}
-              onUpdate={(fields) => updateRoom(room.id, fields)}
-              onDelete={() => deleteRoom(room.id)}
+      {myOpenChores.length > 0 ? (
+        <div className="home-room-list">
+          <UpNextCard
+            chore={myOpenChores[0]}
+            room={roomById[myOpenChores[0].room_id]}
+            contextLine={choreContextLine(myOpenChores[0], roomById[myOpenChores[0].room_id], memberById[myOpenChores[0].created_by], me)}
+            onComplete={() => completeChore(myOpenChores[0])}
+          />
+          {myOpenChores.slice(1).map((chore) => (
+            <ChoreRow
+              key={chore.id}
+              chore={chore}
+              room={roomById[chore.room_id]}
+              action={(
+                <button type="button" className="chore-tick-btn" onClick={() => completeChore(chore)} aria-label={`Mark ${chore.name} done`}>
+                  <Check size={20} />
+                </button>
+              )}
             />
-          )
-        })}
+          ))}
+        </div>
+      ) : (
+        <div className="home-free-card">
+          <p>You're free 🎉</p>
+          {nextUpcoming && <p className="home-free-next">Next up: {nextUpcoming.task.name}</p>}
+        </div>
+      )}
 
-        {addingRoom ? (
-          <form className="add-room-form" onSubmit={handleAddRoom}>
-            <input
-              autoFocus
-              type="text"
-              placeholder="Room name"
-              value={newRoomName}
-              onChange={(e) => setNewRoomName(e.target.value)}
-            />
-            <button type="submit" className="btn-primary">Save</button>
-            <button type="button" className="btn-secondary" onClick={() => { setAddingRoom(false); setNewRoomName('') }}>Cancel</button>
-          </form>
-        ) : (
-          <button type="button" className="add-room-dashed" onClick={() => setAddingRoom(true)}>+ Add a room</button>
-        )}
-      </div>
+      {needsDoing.length > 0 && (
+        <>
+          <div className="home-section-header">
+            <h2>Needs doing</h2>
+          </div>
+          <div className="home-room-list">
+            {needsDoing.map((chore) => (
+              <ChoreRow
+                key={chore.id}
+                chore={chore}
+                room={roomById[chore.room_id]}
+                action={<button type="button" className="btn-secondary chore-action-btn" onClick={() => claimChore(chore)}>I'll do it</button>}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {waitingOnOthers.length > 0 && (
+        <>
+          <div className="home-section-header">
+            <h2>Waiting on others</h2>
+          </div>
+          <div className="home-room-list">
+            {waitingOnOthers.map((chore) => {
+              const assignee = memberById[chore.assigned_to]
+              const status = isDoneRecently(chore, today) ? 'done' : assignee ? 'claimed' : 'unclaimed'
+              const askTarget = status === 'unclaimed' ? leastLoadedMember(members, tasks, me.id) : null
+
+              return (
+                <div key={chore.id} className="chore-row">
+                  <div className="chore-row-text">
+                    <p className="chore-row-name">{chore.name}</p>
+                    <p className="chore-row-meta">{assignee ? displayName(assignee) : 'Nobody yet'}</p>
+                  </div>
+                  <span className={`status-pill status-${status}`}>
+                    {status === 'done' ? 'Done' : status === 'claimed' ? 'Claimed' : 'Unclaimed'}
+                  </span>
+                  {askTarget && (
+                    <button type="button" className="btn-secondary chore-action-btn" onClick={() => assignChore(chore, askTarget.id)}>
+                      Ask {displayName(askTarget)}
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
 
       <div className="home-section-header">
         <h2>This week</h2>
@@ -139,13 +263,31 @@ function Dashboard() {
         {weeklyCounts.map(({ member, count }, index) => (
           <TeamMember
             key={member.id}
-            avatar={member.avatar}
-            name={member.name}
+            avatar={avatarFor(member)}
+            name={displayName(member)}
             tasksCompleted={count}
             color={personColor(index)}
             crown={count > 0 && count === topWeeklyCount}
           />
         ))}
+      </div>
+
+      <div className="home-section-header">
+        <h2>Around the house</h2>
+      </div>
+      <div className="home-room-list">
+        {rooms.map((room) => {
+          const freshness = roomFreshness(room, tasks)
+          return (
+            <Link key={room.id} to="/household" className="home-room-compact">
+              <span className="home-room-compact-icon" style={{ backgroundColor: roomColors[room.name] || '#DCFCE6' }}>
+                {roomIcons[room.name] || '🏠'}
+              </span>
+              <span className="home-room-compact-name">{room.name}</span>
+              <span className={`freshness-pill freshness-${freshness.state}`}>{freshness.label}</span>
+            </Link>
+          )
+        })}
       </div>
 
       <BottomNav />

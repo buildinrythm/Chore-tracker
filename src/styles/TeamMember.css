@@ -3,6 +3,7 @@
     flex-direction: row;
     flex-wrap: wrap;
     gap: 1.25rem;
+    margin-bottom: 1.75rem;
 }
 
 .tm-container {

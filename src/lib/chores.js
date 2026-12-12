@@ -117,6 +117,14 @@ export function isOpenTask(task) {
   return !isCompletedInCurrentCycle(task)
 }
 
+// "Done" is only shown as a fresh confirmation for a little while after
+// completion - `now` is passed in rather than read here so a render stays
+// pure (no Date.now()/new Date() call inside component bodies).
+export function isDoneRecently(chore, now, withinMs = 24 * 60 * 60 * 1000) {
+  if (!chore.last_completed) return false
+  return now - new Date(chore.last_completed) < withinMs
+}
+
 export function isSameDay(a, b) {
   return a.toDateString() === b.toDateString()
 }
@@ -198,6 +206,59 @@ export function choreStatus(chore) {
   if (diffDays === 0) return { state: 'today', label: 'Due today' }
   if (diffDays <= 2) return { state: 'soon', label: `Due ${formatDueDay(due)}` }
   return { state: 'later', label: `Due ${formatDueDay(due)}` }
+}
+
+// late | today | soon | later | done colors - red for late only, amber for
+// due soon/today, green/grey for fresh or just done. "Red means late, and
+// nothing else."
+export const CHORE_STATUS_COLORS = {
+  late: 'var(--danger)',
+  today: 'var(--accent-ink)',
+  soon: 'var(--accent-ink)',
+  later: 'var(--ink-2)',
+  done: 'var(--primary-dark)',
+}
+
+const CHORE_STATE_PRIORITY = { late: 0, today: 1, soon: 2, later: 3, done: 4 }
+
+// Most urgent first: by status (late before today before soon...), then by
+// due date within the same status. Shared by Home's chore lists and the
+// Chores page's Late/This week/Later groups.
+export function compareChoresByUrgency(a, b) {
+  const sa = choreStatus(a)
+  const sb = choreStatus(b)
+  if (CHORE_STATE_PRIORITY[sa.state] !== CHORE_STATE_PRIORITY[sb.state]) {
+    return CHORE_STATE_PRIORITY[sa.state] - CHORE_STATE_PRIORITY[sb.state]
+  }
+  const dueA = choreDueDate(a)
+  const dueB = choreDueDate(b)
+  if (!dueA && !dueB) return 0
+  if (!dueA) return 1
+  if (!dueB) return -1
+  return dueA - dueB
+}
+
+const ROOM_KEYWORDS = {
+  Kitchen: ['cupboard', 'dish', 'fridge', 'counter', 'kitchen', 'oven', 'sink', 'stove'],
+  Bathroom: ['shower', 'toilet', 'bathroom', 'tub', 'bath'],
+  Bedroom: ['sheets', 'bed', 'bedroom', 'wardrobe', 'closet'],
+  'Laundry Room': ['washing', 'laundry', 'clothes', 'dryer'],
+  'Living Room': ['living room', 'sofa', 'couch', 'lounge'],
+  Garage: ['garage', 'car'],
+}
+
+// Matches a typed chore name against common household vocabulary, then
+// against the rooms this household actually has - lets the quick-add box
+// pre-fill a sensible room instead of leaving every chore roomless.
+export function guessRoom(name, rooms) {
+  const lower = name.toLowerCase()
+  for (const [roomName, keywords] of Object.entries(ROOM_KEYWORDS)) {
+    if (keywords.some((keyword) => lower.includes(keyword))) {
+      const match = rooms.find((room) => room.name === roomName)
+      if (match) return match
+    }
+  }
+  return null
 }
 
 // A room's freshness is driven by its REPEATING chores specifically -

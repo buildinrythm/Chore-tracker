@@ -131,7 +131,7 @@ export function useChoreData() {
   // others"), and a one-off chore always gets a due date - defaulting to
   // the end of this week when none is given.
   async function addChore({ name, roomId, assignedTo, dueDate, frequency, rotation }) {
-    const { error } = await supabase.from('tasks').insert({
+    const { data, error } = await supabase.from('tasks').insert({
       household_id: household.id,
       room_id: roomId || null,
       name,
@@ -140,10 +140,10 @@ export function useChoreData() {
       frequency: frequency || null,
       due_date: frequency ? null : (dueDate || endOfWeek().toISOString().slice(0, 10)),
       rotation: rotation && rotation.length > 0 ? rotation : null,
-    })
+    }).select().single()
     if (error) console.log(error)
     else await fetchAll()
-    return { error }
+    return { error, data }
   }
 
   async function updateChore(choreId, { name, roomId, assignedTo, dueDate, frequency, rotation }) {
@@ -228,10 +228,10 @@ export function useChoreData() {
     return { error }
   }
 
-  // Kept for TasksPage/RoomCard, which still call this directly - it now
-  // just forwards to completeChore, which correctly credits whoever
-  // tapped it (not whoever the chore was assigned to) and advances any
-  // rotation. Both will switch to calling completeChore directly in Phase 5.
+  // Kept for TasksPage, which still calls this directly - it now just
+  // forwards to completeChore, which correctly credits whoever tapped it
+  // (not whoever the chore was assigned to) and advances any rotation.
+  // TasksPage switches to calling completeChore directly in Phase 5.
   async function markTaskComplete(task) {
     return completeChore(task)
   }

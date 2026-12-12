@@ -1,10 +1,8 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useChoreData } from '../hooks/useChoreData.js'
-import { choreStatus, frequencyLabel, displayName } from '../lib/chores.js'
+import { choreStatus, frequencyLabel, displayName, CHORE_STATUS_COLORS } from '../lib/chores.js'
 import '../styles/ChoreDetails.css'
-
-const STATUS_COLORS = { late: 'var(--danger)', today: 'var(--accent-ink)', soon: 'var(--accent-ink)', later: 'var(--ink-2)', done: 'var(--primary-dark)' }
 
 // Minimal stand-in for Phase 5's real chore details screen (repeats editor,
 // rotation/turn order, history, "..." menu, skip/swap). This just proves
@@ -48,7 +46,7 @@ function ChoreDetails() {
 
       {room && <span className="chore-details-room">{room.name}</span>}
       <h1>{chore.name}</h1>
-      <p className="chore-details-status" style={{ color: STATUS_COLORS[status.state] }}>
+      <p className="chore-details-status" style={{ color: CHORE_STATUS_COLORS[status.state] }}>
         {status.label}{assignee ? ` · ${displayName(assignee)}'s turn` : ''}
       </p>
 
