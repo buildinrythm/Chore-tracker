@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Check, ChevronRight, Copy, Pencil, Plus, X } from 'lucide-react'
+import { Check, ChevronRight, Copy, LogOut, Pencil, Plus, X } from 'lucide-react'
 import BottomNav from './BottomNav.jsx'
+import { supabase } from '../supabase.js'
 import { useChoreData } from '../hooks/useChoreData.js'
 import {
   displayName,
@@ -79,6 +80,11 @@ function HouseholdPage() {
     currentWeekLogs.filter((log) => log.user_id === member.id).length
   )))
   const sortedRooms = [...rooms].sort((a, b) => a.name.localeCompare(b.name))
+
+  async function handleSignOut() {
+    const { error } = await supabase.auth.signOut()
+    if (error) setMessage({ type: 'error', text: 'Could not sign out. Please try again.' })
+  }
 
   async function handleCopyInvite() {
     setMessage(null)
@@ -370,6 +376,10 @@ function HouseholdPage() {
           >
             <strong>Notifications</strong>
             <span>Coming soon <ChevronRight size={20} /></span>
+          </button>
+          <button type="button" className="household-setting-row" onClick={handleSignOut}>
+            <strong>Sign out</strong>
+            <span><LogOut size={18} /></span>
           </button>
           <button
             type="button"
