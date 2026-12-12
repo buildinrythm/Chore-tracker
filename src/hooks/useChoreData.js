@@ -21,7 +21,10 @@ export function useChoreData() {
     const meRes = await supabase.from('users').select('*').eq('id', user.id).maybeSingle()
     if (meRes.error) console.log(meRes.error)
 
-    if (!meRes.data) {
+    // A row with no household_id (just removed, or never finished
+    // onboarding) is treated the same as no row at all - straight back to
+    // Onboarding rather than a broken, household-less dashboard.
+    if (!meRes.data || !meRes.data.household_id) {
       setMe(null)
       setHousehold(null)
       setLoading(false)
@@ -236,6 +239,15 @@ export function useChoreData() {
     return completeChore(task)
   }
 
+  // Any household member can remove any other member, including
+  // themselves ("leave household") - there's no separate admin role.
+  async function removeMember(memberId) {
+    const { error } = await supabase.rpc('remove_member', { member_id: memberId })
+    if (error) console.log(error)
+    else await fetchAll()
+    return { error }
+  }
+
   async function updateMyProfile({ name, avatar }) {
     if (!me) return { error: new Error('Not in a household yet') }
     const { error } = await supabase.from('users').update({ name, avatar }).eq('id', me.id)
@@ -270,6 +282,7 @@ export function useChoreData() {
     claimChore,
     assignChore,
     skipTurn,
+    removeMember,
     updateMyProfile,
   }
 }

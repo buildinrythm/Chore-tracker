@@ -52,6 +52,7 @@ function HouseholdPage() {
     updateRoom,
     deleteRoom,
     updateMyProfile,
+    removeMember,
   } = useChoreData()
   const [copied, setCopied] = useState(false)
   const [editingProfile, setEditingProfile] = useState(false)
@@ -84,6 +85,30 @@ function HouseholdPage() {
   async function handleSignOut() {
     const { error } = await supabase.auth.signOut()
     if (error) setMessage({ type: 'error', text: 'Could not sign out. Please try again.' })
+  }
+
+  // Anyone can remove anyone - it's a trusted household, not an org with
+  // admins. Removing myself is "leave household", below.
+  async function handleRemoveMember(member) {
+    if (!window.confirm(`Remove ${displayName(member)} from this household?`)) return
+    setBusy(true)
+    setMessage(null)
+    const { error } = await removeMember(member.id)
+    setBusy(false)
+    if (error) setMessage({ type: 'error', text: `Could not remove ${displayName(member)}. Please try again.` })
+    else setMessage({ type: 'success', text: `${displayName(member)} removed from the household.` })
+  }
+
+  async function handleLeaveHousehold() {
+    if (!window.confirm('Leave this household? You can rejoin later with an invite code.')) return
+    setBusy(true)
+    setMessage(null)
+    const { error } = await removeMember(me.id)
+    setBusy(false)
+    // On success, useChoreData's next fetch sees household_id is null and
+    // treats it the same as having no profile - App.jsx swaps to
+    // Onboarding on its own, no navigation needed here.
+    if (error) setMessage({ type: 'error', text: 'Could not leave the household. Please try again.' })
   }
 
   async function handleCopyInvite() {
@@ -247,7 +272,19 @@ function HouseholdPage() {
                     {lateCount > 0 ? ` · ${lateCount} late` : ''}
                   </span>
                 </div>
-                <ChevronRight className="household-chevron" size={22} aria-hidden="true" />
+                {member.id === me.id ? (
+                  <ChevronRight className="household-chevron" size={22} aria-hidden="true" />
+                ) : (
+                  <button
+                    type="button"
+                    className="household-room-delete"
+                    onClick={() => handleRemoveMember(member)}
+                    disabled={busy}
+                    aria-label={`Remove ${displayName(member)}`}
+                  >
+                    <X size={18} />
+                  </button>
+                )}
               </div>
             )
           })}
@@ -384,11 +421,8 @@ function HouseholdPage() {
           <button
             type="button"
             className="household-setting-row household-leave-button"
-            onClick={() => {
-              if (window.confirm('Leaving a household is not available yet. Keep this household for now?')) {
-                setMessage({ type: 'success', text: 'You remain a member of this household.' })
-              }
-            }}
+            onClick={handleLeaveHousehold}
+            disabled={busy}
           >
             <strong>Leave household</strong>
           </button>
