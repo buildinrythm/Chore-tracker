@@ -8,6 +8,14 @@ import TasksPage from './components/TasksPage.jsx'
 import ChoreDetails from './components/ChoreDetails.jsx'
 import HouseholdPage from './components/HouseholdPage.jsx'
 import { useChoreData } from './hooks/useChoreData.js'
+import { usePushRegistration } from './hooks/usePushRegistration.js'
+
+// Rendered inside BrowserRouter purely so the push hook can navigate on a
+// notification tap - useNavigate only works below the router.
+function PushNotificationsBridge({ me }) {
+  usePushRegistration(me)
+  return null
+}
 
 function AuthenticatedApp() {
   const { me, loading, createHousehold, joinHousehold } = useChoreData()
@@ -17,6 +25,7 @@ function AuthenticatedApp() {
 
   return (
     <BrowserRouter>
+      <PushNotificationsBridge me={me} />
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/chores" element={<TasksPage />} />
