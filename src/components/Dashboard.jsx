@@ -1,4 +1,5 @@
 import BottomNav from './BottomNav.jsx'
+import PullToRefresh from './PullToRefresh.jsx'
 import TeamMember from './TeamMember.jsx'
 import QuickAddSheet from './QuickAddSheet.jsx'
 import { Bell, Check, Plus } from 'lucide-react'
@@ -110,7 +111,7 @@ function NeedsDoingRow({ chore, creator, onClaim, last }) {
 
 function Dashboard() {
   const {
-    rooms, tasks, members, logs, me,
+    rooms, tasks, members, logs, me, refetch,
     addRoom, addChore, updateChore, completeChore, claimChore, assignChore,
   } = useChoreData()
   const [quickAddText, setQuickAddText] = useState('')
@@ -273,6 +274,7 @@ function Dashboard() {
   const firstName = (me?.name || '').split(' ')[0] || 'there'
 
   return (
+    <PullToRefresh onRefresh={refetch}>
     <div className="home-page">
       <div className="home-top">
         <div>
@@ -477,6 +479,7 @@ function Dashboard() {
         />
       )}
     </div>
+    </PullToRefresh>
   )
 }
 

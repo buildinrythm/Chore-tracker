@@ -1,0 +1,40 @@
+.pull-to-refresh {
+  position: relative;
+}
+
+.pull-to-refresh-indicator {
+  position: absolute;
+  top: -2.25rem;
+  left: 50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: -1.125rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 2px 8px 0 rgb(0 0 0 / 0.15);
+  color: var(--primary);
+  opacity: 0;
+  z-index: 5;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.pull-to-refresh-indicator.visible {
+  opacity: 1;
+}
+
+.pull-to-refresh-indicator.spinning svg {
+  animation: pull-to-refresh-spin 0.7s linear infinite;
+}
+
+.pull-to-refresh-content {
+  transition: padding-top 0.2s ease;
+}
+
+@keyframes pull-to-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

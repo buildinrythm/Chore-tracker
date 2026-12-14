@@ -1,0 +1,57 @@
+.chore-list-sheet {
+  display: flex;
+  flex-direction: column;
+}
+
+.chore-list-sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.125rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.chore-list-sheet-row + .chore-list-sheet-row {
+  border-top: 1px solid var(--line);
+}
+
+.chore-list-sheet-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 2.75rem;
+  border-radius: 50%;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.chore-list-sheet-avatar-unassigned {
+  border: 2px dashed #d4ccbd;
+  background: transparent;
+}
+
+.chore-list-sheet-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.chore-list-sheet-copy strong {
+  font-size: 0.95rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.chore-list-sheet-copy strong.chore-list-sheet-done {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+
+.chore-list-sheet-copy span {
+  font-size: 0.85rem;
+  font-weight: 650;
+}

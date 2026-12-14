@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Check, ChevronRight, Copy, LogOut, Pencil, Plus, X } from 'lucide-react'
 import BottomNav from './BottomNav.jsx'
+import PullToRefresh from './PullToRefresh.jsx'
 import { supabase } from '../supabase.js'
 import { useChoreData } from '../hooks/useChoreData.js'
+import ChoreListSheet from './ChoreListSheet.jsx'
 import {
+  compareChoresByUrgency,
   displayName,
   initials,
   isOpenTask,
@@ -53,6 +56,7 @@ function HouseholdPage() {
     deleteRoom,
     updateMyProfile,
     removeMember,
+    refetch,
   } = useChoreData()
   const [copied, setCopied] = useState(false)
   const [editingProfile, setEditingProfile] = useState(false)
@@ -63,6 +67,7 @@ function HouseholdPage() {
   const [newRoomName, setNewRoomName] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
+  const [choresSheet, setChoresSheet] = useState(null)
 
   if (loading || !household || !me) return null
 
@@ -81,6 +86,29 @@ function HouseholdPage() {
     currentWeekLogs.filter((log) => log.user_id === member.id).length
   )))
   const sortedRooms = [...rooms].sort((a, b) => a.name.localeCompare(b.name))
+
+  // Open chores first (most urgent first), done ones after (most recent
+  // first) - shared by both the room and person drill-down sheets below.
+  function sortChoresForSheet(list) {
+    const open = list.filter(isOpenTask).sort(compareChoresByUrgency)
+    const done = list.filter((chore) => !isOpenTask(chore))
+      .sort((a, b) => new Date(b.last_completed) - new Date(a.last_completed))
+    return [...open, ...done]
+  }
+
+  function openRoomChores(room) {
+    setChoresSheet({
+      title: room.name,
+      chores: sortChoresForSheet(tasks.filter((task) => task.room_id === room.id)),
+    })
+  }
+
+  function openMemberChores(member) {
+    setChoresSheet({
+      title: `${displayName(member)}'s chores`,
+      chores: sortChoresForSheet(tasks.filter((task) => task.assigned_to === member.id)),
+    })
+  }
 
   async function handleSignOut() {
     const { error } = await supabase.auth.signOut()
@@ -216,6 +244,7 @@ function HouseholdPage() {
   }
 
   return (
+    <PullToRefresh onRefresh={refetch}>
     <main className="household-page">
       <header className="household-heading">
         <p>{members.length} {members.length === 1 ? 'person' : 'people'} · {rooms.length} {rooms.length === 1 ? 'room' : 'rooms'}</p>
@@ -260,7 +289,14 @@ function HouseholdPage() {
             const openChores = tasks.filter((task) => task.assigned_to === member.id && isOpenTask(task))
             const lateCount = openChores.filter(isOverdue).length
             return (
-              <div className="household-person-row" key={member.id}>
+              <div
+                className="household-person-row"
+                key={member.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => openMemberChores(member)}
+                onKeyDown={(e) => { if (e.key === 'Enter') openMemberChores(member) }}
+              >
                 <MemberAvatar member={member} index={index} />
                 <div className="household-person-copy">
                   <strong>
@@ -278,7 +314,7 @@ function HouseholdPage() {
                   <button
                     type="button"
                     className="household-room-delete"
-                    onClick={() => handleRemoveMember(member)}
+                    onClick={(e) => { e.stopPropagation(); handleRemoveMember(member) }}
                     disabled={busy}
                     aria-label={`Remove ${displayName(member)}`}
                   >
@@ -332,7 +368,14 @@ function HouseholdPage() {
               const freshness = roomFreshness(room, tasks)
               const isEditing = editingRoomId === room.id
               return (
-                <div className="household-room-row" key={room.id}>
+                <div
+                  className="household-room-row"
+                  key={room.id}
+                  role={isEditing ? undefined : 'button'}
+                  tabIndex={isEditing ? undefined : 0}
+                  onClick={isEditing ? undefined : () => openRoomChores(room)}
+                  onKeyDown={isEditing ? undefined : (e) => { if (e.key === 'Enter') openRoomChores(room) }}
+                >
                   {isEditing ? (
                     <form className="household-room-edit-form" onSubmit={(event) => handleSaveRoom(event, room)}>
                       <input
@@ -347,7 +390,7 @@ function HouseholdPage() {
                     </form>
                   ) : (
                     <>
-                      <button type="button" className="household-room-name" onClick={() => beginEditRoom(room)} aria-label={`Edit ${room.name}`}>
+                      <button type="button" className="household-room-name" onClick={(e) => { e.stopPropagation(); beginEditRoom(room) }} aria-label={`Edit ${room.name}`}>
                         {room.name}
                       </button>
                       <span className="household-room-track" aria-hidden="true">
@@ -357,7 +400,7 @@ function HouseholdPage() {
                         />
                       </span>
                       <span className={`household-room-status household-room-status-${freshness.state}`}>{freshness.label}</span>
-                      <button type="button" className="household-room-delete" onClick={() => handleDeleteRoom(room)} aria-label={`Delete ${room.name}`} disabled={busy}>
+                      <button type="button" className="household-room-delete" onClick={(e) => { e.stopPropagation(); handleDeleteRoom(room) }} aria-label={`Delete ${room.name}`} disabled={busy}>
                         <X size={18} />
                       </button>
                     </>
@@ -430,7 +473,17 @@ function HouseholdPage() {
       </section>
 
       <BottomNav />
+
+      {choresSheet && (
+        <ChoreListSheet
+          title={choresSheet.title}
+          chores={choresSheet.chores}
+          members={members}
+          onClose={() => setChoresSheet(null)}
+        />
+      )}
     </main>
+    </PullToRefresh>
   )
 }
 

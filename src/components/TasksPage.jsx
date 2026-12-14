@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, Plus, X } from 'lucide-react'
 import Header from './Header.jsx'
+import PullToRefresh from './PullToRefresh.jsx'
 import QuickAddSheet from './QuickAddSheet.jsx'
 import { useChoreData } from '../hooks/useChoreData.js'
 import {
@@ -138,6 +139,7 @@ function TasksPage() {
     claimChore,
     completeChore,
     deleteChore,
+    refetch,
   } = useChoreData()
   const [filter, setFilter] = useState('everyone')
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -202,6 +204,7 @@ function TasksPage() {
   }
 
   return (
+    <PullToRefresh onRefresh={refetch}>
     <div className="chores-page">
       <Header
         className="chores-page-header"
@@ -273,6 +276,7 @@ function TasksPage() {
         />
       )}
     </div>
+    </PullToRefresh>
   )
 }
 

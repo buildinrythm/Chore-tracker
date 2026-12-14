@@ -37,7 +37,7 @@ function initialFieldsFor(initialChore, me) {
   if (!initialChore) {
     return {
       name: '', roomId: null, roomTouched: false, who: 'anyone',
-      when: 'week', customDate: '', repeat: 'never', customDays: '', takeTurns: false,
+      when: 'week', customDate: '', repeat: 'never', customDays: '', takeTurns: false, description: '',
     }
   }
   const repeat = repeatFromFrequency(initialChore.frequency)
@@ -51,6 +51,7 @@ function initialFieldsFor(initialChore, me) {
     repeat,
     customDays: repeat === 'custom' ? String(initialChore.frequency) : '',
     takeTurns: Boolean(initialChore.rotation && initialChore.rotation.length > 0),
+    description: initialChore.description || '',
   }
 }
 
@@ -75,6 +76,7 @@ function QuickAddSheet({ onClose, initialChore, rooms, members, me, addRoom, onS
   const [repeat, setRepeat] = useState(initial.repeat)
   const [customDays, setCustomDays] = useState(initial.customDays)
   const [takeTurns, setTakeTurns] = useState(initial.takeTurns)
+  const [description, setDescription] = useState(initial.description)
   const [saving, setSaving] = useState(false)
 
   function handleNameChange(value) {
@@ -137,7 +139,7 @@ function QuickAddSheet({ onClose, initialChore, rooms, members, me, addRoom, onS
     }
 
     setSaving(true)
-    const { error } = await onSubmit({ name: name.trim(), roomId, assignedTo, dueDate, frequency, rotation })
+    const { error } = await onSubmit({ name: name.trim(), roomId, assignedTo, dueDate, frequency, rotation, description })
     setSaving(false)
     if (!error) onClose()
   }
@@ -231,6 +233,17 @@ function QuickAddSheet({ onClose, initialChore, rooms, members, me, addRoom, onS
             ))}
           </div>
           {who === 'anyone' && <p className="sheet-hint">It goes on Needs doing and anyone can claim it.</p>}
+        </div>
+
+        <div className="sheet-field">
+          <span className="sheet-label">Description (optional)</span>
+          <textarea
+            className="sheet-description-input"
+            placeholder="Any details worth knowing"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={3}
+          />
         </div>
 
         {repeat === 'never' && (

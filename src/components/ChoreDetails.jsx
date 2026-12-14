@@ -193,6 +193,7 @@ function ChoreDetails() {
         <p className="chore-details-status" style={{ color: CHORE_STATUS_COLORS[status.state] }}>
           {status.label}{assignee ? ` · ${displayName(assignee)}'s turn` : ''}
         </p>
+        {chore.description && <p className="chore-details-description">{chore.description}</p>}
       </section>
 
       {chore.frequency ? (

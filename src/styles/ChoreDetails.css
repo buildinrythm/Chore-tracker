@@ -107,6 +107,13 @@
   font-weight: 700;
 }
 
+.chore-details-description {
+  margin: 0.625rem 0 0;
+  font-size: 0.95rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
 .details-repeat-card {
   display: flex;
   align-items: center;

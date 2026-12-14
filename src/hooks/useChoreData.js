@@ -133,11 +133,12 @@ export function useChoreData() {
   // room is optional, created_by tracks who asked for it (for "Waiting on
   // others"), and a one-off chore always gets a due date - defaulting to
   // the end of this week when none is given.
-  async function addChore({ name, roomId, assignedTo, dueDate, frequency, rotation }) {
+  async function addChore({ name, roomId, assignedTo, dueDate, frequency, rotation, description }) {
     const { data, error } = await supabase.from('tasks').insert({
       household_id: household.id,
       room_id: roomId || null,
       name,
+      description: description?.trim() || null,
       assigned_to: assignedTo || null,
       created_by: me.id,
       frequency: frequency || null,
@@ -149,12 +150,13 @@ export function useChoreData() {
     return { error, data }
   }
 
-  async function updateChore(choreId, { name, roomId, assignedTo, dueDate, frequency, rotation }) {
+  async function updateChore(choreId, { name, roomId, assignedTo, dueDate, frequency, rotation, description }) {
     const { error } = await supabase
       .from('tasks')
       .update({
         name,
         room_id: roomId || null,
+        description: description?.trim() || null,
         assigned_to: assignedTo || null,
         frequency: frequency || null,
         due_date: frequency ? null : (dueDate || endOfWeek().toISOString().slice(0, 10)),
