@@ -1,7 +1,7 @@
 import BottomNav from './BottomNav.jsx'
 import TeamMember from './TeamMember.jsx'
 import QuickAddSheet from './QuickAddSheet.jsx'
-import { Bell, Check, Mic, Plus } from 'lucide-react'
+import { Bell, Check, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useChoreData } from '../hooks/useChoreData.js'
@@ -297,9 +297,6 @@ function Dashboard() {
             }
           }}
         />
-        <button type="button" className="home-quickadd-mic" aria-label="Say it out loud" disabled>
-          <Mic size={20} />
-        </button>
         <button type="submit" className="home-quickadd-btn" aria-label="Add chore">
           <Plus size={20} strokeWidth={2.5} />
         </button>
