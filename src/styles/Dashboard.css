@@ -53,6 +53,7 @@
   border-radius: 1rem;
   padding: 1.125rem 1.25rem;
   margin-bottom: 1.25rem;
+  cursor: pointer;
 }
 
 .up-next-icon {
@@ -290,6 +291,7 @@
   border: 1px solid var(--line);
   border-radius: 0.875rem;
   padding: 0.875rem 1rem;
+  cursor: pointer;
 }
 
 .chore-row-status {
@@ -324,6 +326,7 @@
   gap: 0.75rem;
   min-width: 0;
   padding: 0.875rem 1rem;
+  cursor: pointer;
 }
 
 .chore-group-row-waiting {

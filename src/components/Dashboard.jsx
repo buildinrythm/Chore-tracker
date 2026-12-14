@@ -4,7 +4,7 @@ import TeamMember from './TeamMember.jsx'
 import QuickAddSheet from './QuickAddSheet.jsx'
 import { Bell, Check, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useChoreData } from '../hooks/useChoreData.js'
 import {
   isSameDay, isOpenTask, isCompletedInCurrentCycle, isDoneRecently, personColor, personTextColor,
@@ -67,14 +67,15 @@ function leastLoadedMember(members, tasks, excludeId) {
 }
 
 function UpNextCard({ chore, contextLine, onComplete }) {
+  const navigate = useNavigate()
   return (
-    <div className="up-next-card">
+    <div className="up-next-card" onClick={() => navigate(`/chores/${chore.id}`)}>
       <div className="up-next-body">
         <span className="up-next-eyebrow">Up next</span>
         <h3>{chore.name}</h3>
         <p className="up-next-status">{contextLine}</p>
       </div>
-      <button type="button" className="up-next-done" onClick={onComplete}>
+      <button type="button" className="up-next-done" onClick={(e) => { e.stopPropagation(); onComplete() }}>
         <Check size={18} strokeWidth={2.75} /> Mark as done
       </button>
     </div>
@@ -82,15 +83,16 @@ function UpNextCard({ chore, contextLine, onComplete }) {
 }
 
 function MyChoreRow({ chore, me, onComplete }) {
+  const navigate = useNavigate()
   const status = choreStatus(chore)
   return (
-    <div className="chore-card">
+    <div className="chore-card" onClick={() => navigate(`/chores/${chore.id}`)}>
       <div className="chore-row-text">
         <p className="chore-row-name">{chore.name}</p>
         <p className="chore-row-status" style={{ color: CHORE_STATUS_COLORS[status.state] }}>{status.label}</p>
         <p className="chore-row-meta">{choreCadenceLine(chore, me)}</p>
       </div>
-      <button type="button" className="chore-tick-btn" onClick={onComplete} aria-label={`Mark ${chore.name} done`}>
+      <button type="button" className="chore-tick-btn" onClick={(e) => { e.stopPropagation(); onComplete() }} aria-label={`Mark ${chore.name} done`}>
         <Check size={20} strokeWidth={2.75} />
       </button>
     </div>
@@ -98,18 +100,23 @@ function MyChoreRow({ chore, me, onComplete }) {
 }
 
 function NeedsDoingRow({ chore, creator, onClaim, last }) {
+  const navigate = useNavigate()
   return (
-    <div className={last ? 'chore-group-row' : 'chore-group-row chore-group-row-divided'}>
+    <div
+      className={last ? 'chore-group-row' : 'chore-group-row chore-group-row-divided'}
+      onClick={() => navigate(`/chores/${chore.id}`)}
+    >
       <div className="chore-row-text">
         <p className="chore-row-name">{chore.name}</p>
         <p className="chore-row-meta">{displayName(creator)} added this {timeAgo(chore.created_at)}</p>
       </div>
-      <button type="button" className="pill-btn" onClick={onClaim}>I&rsquo;ll do it</button>
+      <button type="button" className="pill-btn" onClick={(e) => { e.stopPropagation(); onClaim() }}>I&rsquo;ll do it</button>
     </div>
   )
 }
 
 function Dashboard() {
+  const navigate = useNavigate()
   const {
     rooms, tasks, members, logs, me, refetch,
     addRoom, addChore, updateChore, completeChore, claimChore, assignChore,
@@ -393,6 +400,7 @@ function Dashboard() {
                 <div
                   key={chore.id}
                   className={`chore-group-row chore-group-row-waiting${index === waitingOnOthers.length - 1 ? '' : ' chore-group-row-divided'}`}
+                  onClick={() => navigate(`/chores/${chore.id}`)}
                 >
                   <div className="chore-row-top">
                     {assignee ? (
@@ -412,7 +420,7 @@ function Dashboard() {
                   </div>
                   {askTarget && (
                     <div className="chore-row-actions">
-                      <button type="button" className="btn-secondary" onClick={() => assignChore(chore, askTarget.id)}>
+                      <button type="button" className="btn-secondary" onClick={(e) => { e.stopPropagation(); assignChore(chore, askTarget.id) }}>
                         Ask {displayName(askTarget)}
                       </button>
                       <button type="button" className="chore-row-remind" disabled>Remind everyone</button>
