@@ -9,6 +9,7 @@ export function useChoreData() {
   const [tasks, setTasks] = useState([])
   const [members, setMembers] = useState([])
   const [logs, setLogs] = useState([])
+  const [notifications, setNotifications] = useState([])
   const [loading, setLoading] = useState(true)
 
   const fetchAll = useCallback(async () => {
@@ -32,12 +33,13 @@ export function useChoreData() {
     }
     setMe(meRes.data)
 
-    const [householdRes, roomsRes, tasksRes, membersRes, logsRes] = await Promise.all([
+    const [householdRes, roomsRes, tasksRes, membersRes, logsRes, notificationsRes] = await Promise.all([
       supabase.from('households').select('*').eq('id', meRes.data.household_id).maybeSingle(),
       supabase.from('rooms').select('*').order('name'),
       supabase.from('tasks').select('*').order('created_at'),
       supabase.from('users').select('*').order('created_at'),
       supabase.from('logs').select('*').order('completed_at'),
+      supabase.from('notifications').select('*').order('created_at', { ascending: false }),
     ])
 
     if (householdRes.error) console.log(householdRes.error)
@@ -54,6 +56,9 @@ export function useChoreData() {
 
     if (logsRes.error) console.log(logsRes.error)
     else setLogs(logsRes.data)
+
+    if (notificationsRes.error) console.log(notificationsRes.error)
+    else setNotifications(notificationsRes.data)
 
     setLoading(false)
   }, [])
@@ -210,6 +215,37 @@ export function useChoreData() {
     return { error }
   }
 
+  async function markNotificationRead(notificationId) {
+    setNotifications((current) =>
+      current.map((item) => (item.id === notificationId && !item.read_at
+        ? { ...item, read_at: new Date().toISOString() }
+        : item))
+    )
+    const { error } = await supabase
+      .from('notifications')
+      .update({ read_at: new Date().toISOString() })
+      .eq('id', notificationId)
+      .is('read_at', null)
+    if (error) console.log(error)
+    return { error }
+  }
+
+  async function markAllNotificationsRead() {
+    const unreadIds = notifications.filter((item) => !item.read_at).map((item) => item.id)
+    if (unreadIds.length === 0) return { error: null }
+
+    const readAt = new Date().toISOString()
+    setNotifications((current) =>
+      current.map((item) => (unreadIds.includes(item.id) ? { ...item, read_at: readAt } : item))
+    )
+    const { error } = await supabase
+      .from('notifications')
+      .update({ read_at: readAt })
+      .in('id', unreadIds)
+    if (error) console.log(error)
+    return { error }
+  }
+
   async function updateTask(taskId, { name, roomId, assignedTo, frequency, dueDate }) {
     const { error } = await supabase
       .from('tasks')
@@ -265,6 +301,7 @@ export function useChoreData() {
     tasks,
     members,
     logs,
+    notifications,
     loading,
     refetch: fetchAll,
     createHousehold,
@@ -284,6 +321,8 @@ export function useChoreData() {
     claimChore,
     assignChore,
     skipTurn,
+    markNotificationRead,
+    markAllNotificationsRead,
     removeMember,
     updateMyProfile,
   }

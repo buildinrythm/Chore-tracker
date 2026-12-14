@@ -244,6 +244,18 @@ export function compareChoresByUrgency(a, b) {
   return dueA - dueB
 }
 
+// Turns a notifications row into display text - currently only
+// 'turn_passed' (from skip_turn) exists, so this is the one case.
+export function notificationMessage(notification, { members, tasks }) {
+  const actor = members.find((member) => member.id === notification.actor_id)
+  const task = tasks.find((item) => item.id === notification.task_id)
+  const taskName = task ? `"${task.name}"` : 'a chore'
+  if (notification.type === 'turn_passed') {
+    return `${displayName(actor)} skipped their turn on ${taskName} - it's your turn now.`
+  }
+  return `${displayName(actor)} updated ${taskName}.`
+}
+
 const ROOM_KEYWORDS = {
   Kitchen: ['cupboard', 'dish', 'fridge', 'counter', 'kitchen', 'oven', 'sink', 'stove'],
   Bathroom: ['shower', 'toilet', 'bathroom', 'tub', 'bath'],

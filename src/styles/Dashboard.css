@@ -29,19 +29,117 @@
   color: var(--ink);
 }
 
+.home-notif-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
 .home-bell {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 2.5rem;
   height: 2.5rem;
-  flex-shrink: 0;
   border: none;
   border-radius: 50%;
   background: var(--surface);
   color: var(--primary-dark);
   cursor: pointer;
   box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+}
+
+.home-notif-badge {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--danger);
+  color: white;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home-notif-panel {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: 18rem;
+  max-width: 80vw;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(29 36 33 / 0.14);
+}
+
+.home-notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.875rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-notif-header strong {
+  color: var(--ink);
+}
+
+.home-notif-header button {
+  border: 0;
+  background: transparent;
+  color: var(--primary-dark);
+  font: inherit;
+  font-weight: 650;
+}
+
+.home-notif-list {
+  display: flex;
+  max-height: 20rem;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.home-notif-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  padding: 0.75rem 0.875rem;
+  text-align: left;
+  font: inherit;
+}
+
+.home-notif-item:last-child {
+  border-bottom: 0;
+}
+
+.home-notif-item-unread {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.home-notif-item time {
+  color: var(--ink-2);
+  font-size: 0.75rem;
+}
+
+.home-notif-empty {
+  margin: 0;
+  padding: 1.25rem 0.875rem;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  text-align: center;
 }
 
 .up-next-card {

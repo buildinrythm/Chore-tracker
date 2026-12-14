@@ -9,7 +9,7 @@ import { useChoreData } from '../hooks/useChoreData.js'
 import {
   isSameDay, isOpenTask, isCompletedInCurrentCycle, isDoneRecently, personColor, personTextColor,
   startOfWeek, displayName, initials, guessRoom, choreStatus, choreDueDate, frequencyLabel, timeAgo,
-  compareChoresByUrgency, CHORE_STATUS_COLORS, roomFreshness,
+  compareChoresByUrgency, CHORE_STATUS_COLORS, roomFreshness, notificationMessage,
 } from '../lib/chores.js'
 import '../styles/Dashboard.css'
 
@@ -118,13 +118,15 @@ function NeedsDoingRow({ chore, creator, onClaim, last }) {
 function Dashboard() {
   const navigate = useNavigate()
   const {
-    rooms, tasks, members, logs, me, refetch,
+    rooms, tasks, members, logs, notifications, me, refetch,
     addRoom, addChore, updateChore, completeChore, claimChore, assignChore,
+    markNotificationRead, markAllNotificationsRead,
   } = useChoreData()
   const [quickAddText, setQuickAddText] = useState('')
   const [toast, setToast] = useState(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editingChore, setEditingChore] = useState(null)
+  const [notifOpen, setNotifOpen] = useState(false)
   const [pendingCompletions, setPendingCompletions] = useState([])
   const completionTimers = useRef(new Map())
   const mounted = useRef(false)
@@ -279,6 +281,7 @@ function Dashboard() {
 
   const dateLabel = formatDateHeading(today)
   const firstName = (me?.name || '').split(' ')[0] || 'there'
+  const unreadCount = notifications.filter((notification) => !notification.read_at).length
 
   return (
     <PullToRefresh onRefresh={refetch}>
@@ -288,9 +291,49 @@ function Dashboard() {
           <p className="home-date">{dateLabel}</p>
           <h1 className="home-greeting">{greetingForHour(today.getHours())}, {firstName}</h1>
         </div>
-        <button type="button" className="home-bell" aria-label="Notifications">
-          <Bell size={20} />
-        </button>
+        <div className="home-notif-wrap">
+          <button
+            type="button"
+            className="home-bell"
+            aria-label="Notifications"
+            aria-expanded={notifOpen}
+            onClick={() => setNotifOpen((open) => !open)}
+          >
+            <Bell size={20} />
+            {unreadCount > 0 && <span className="home-notif-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+          </button>
+          {notifOpen && (
+            <div className="home-notif-panel">
+              <div className="home-notif-header">
+                <strong>Notifications</strong>
+                {unreadCount > 0 && (
+                  <button type="button" onClick={markAllNotificationsRead}>Mark all read</button>
+                )}
+              </div>
+              {notifications.length > 0 ? (
+                <div className="home-notif-list">
+                  {notifications.map((notification) => (
+                    <button
+                      type="button"
+                      key={notification.id}
+                      className={`home-notif-item${notification.read_at ? '' : ' home-notif-item-unread'}`}
+                      onClick={() => {
+                        markNotificationRead(notification.id)
+                        setNotifOpen(false)
+                        if (notification.task_id) navigate(`/chores/${notification.task_id}`)
+                      }}
+                    >
+                      <span>{notificationMessage(notification, { members, tasks })}</span>
+                      <time>{timeAgo(notification.created_at)}</time>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="home-notif-empty">No notifications yet.</p>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       <form className="home-quickadd" onSubmit={handleQuickAdd}>
