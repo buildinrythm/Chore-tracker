@@ -285,6 +285,11 @@ function ChoreDetails() {
           </button>
         )}
       </div>
+      {rotationMembers.length > 0 && choreIsOpen && (
+        <p className="details-turn-note">
+          Passes this turn to the next person — no one gets credit for it, and it&rsquo;ll come back around next cycle.
+        </p>
+      )}
 
       {sheetOpen && (
         <QuickAddSheet

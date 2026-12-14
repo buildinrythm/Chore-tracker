@@ -412,7 +412,9 @@ function HouseholdPage() {
         ) : (
           <p className="household-empty">No rooms yet. Add one to organize chores.</p>
         )}
-        <p className="household-room-note">A room stays fresh while its chores are done on time.</p>
+        <p className="household-room-note">
+          Based on this room&rsquo;s recurring chores: full right after one is done, fading to Overdue by its next due date. One-off chores don&rsquo;t affect it.
+        </p>
       </section>
 
       <section className="household-section" aria-labelledby="household-settings-title">
