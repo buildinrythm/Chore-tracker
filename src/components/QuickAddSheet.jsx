@@ -91,12 +91,13 @@ function QuickAddSheet({ onClose, initialChore, rooms, members, me, addRoom, onS
     setPickingRoom(false)
   }
 
-  async function handleCreateRoom(e) {
-    e.preventDefault()
-    // Submit events bubble, and this form is nested inside the chore form -
-    // without this, submitting it also fires the outer form's handleSubmit
-    // and closes the whole sheet before the room is even created.
-    e.stopPropagation()
+  // Not a <form> (see below) - nested forms are invalid HTML, and this one
+  // is nested inside the chore form. The Android WebView here performs a
+  // real default GET navigation on an inner form's submit, reloading the
+  // whole page, even though both this and the outer handler call
+  // preventDefault() - that's what was closing the sheet and silently
+  // dropping the new room before the insert could finish.
+  async function handleCreateRoom() {
     if (!newRoomName.trim()) return
     const { error, data } = await addRoom(newRoomName.trim())
     if (!error && data) selectRoom(data.id)
@@ -182,16 +183,19 @@ function QuickAddSheet({ onClose, initialChore, rooms, members, me, addRoom, onS
                 </button>
               ))}
               {addingRoom ? (
-                <form className="sheet-new-room" onSubmit={handleCreateRoom}>
+                <div className="sheet-new-room">
                   <input
                     autoFocus
                     type="text"
                     placeholder="Room name"
                     value={newRoomName}
                     onChange={(e) => setNewRoomName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') { e.preventDefault(); handleCreateRoom() }
+                    }}
                   />
-                  <button type="submit" className="btn-primary">Add</button>
-                </form>
+                  <button type="button" className="btn-primary" onClick={handleCreateRoom}>Add</button>
+                </div>
               ) : (
                 <button type="button" className="sheet-chip sheet-chip-dashed" onClick={() => setAddingRoom(true)}>
                   + New room
