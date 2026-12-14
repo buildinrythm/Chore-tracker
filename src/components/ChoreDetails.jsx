@@ -146,6 +146,7 @@ function ChoreDetails() {
       dueDate: chore.due_date,
       frequency: chore.frequency,
       rotation,
+      description: chore.description,
     })
     setWorking(false)
     if (error) setErrorMessage('Could not update turn-taking. Please try again.')
