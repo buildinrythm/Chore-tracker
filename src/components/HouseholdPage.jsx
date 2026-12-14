@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Check, ChevronRight, Copy, LogOut, Pencil, Plus, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Check, ChevronRight, Copy, GripVertical, LogOut, Pencil, Plus, X } from 'lucide-react'
 import BottomNav from './BottomNav.jsx'
 import PullToRefresh from './PullToRefresh.jsx'
 import { supabase } from '../supabase.js'
@@ -29,6 +29,13 @@ function getWeekRange() {
   return { start, end, previousStart }
 }
 
+function moveItem(list, fromIndex, toIndex) {
+  const next = list.slice()
+  const [moved] = next.splice(fromIndex, 1)
+  next.splice(toIndex, 0, moved)
+  return next
+}
+
 function MemberAvatar({ member, index, className = '' }) {
   const avatar = member.avatar && member.avatar !== '🙂' ? member.avatar : initials(member)
   return (
@@ -54,6 +61,7 @@ function HouseholdPage() {
     addRoom,
     updateRoom,
     deleteRoom,
+    reorderRooms,
     updateMyProfile,
     removeMember,
     refetch,
@@ -68,6 +76,10 @@ function HouseholdPage() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
   const [choresSheet, setChoresSheet] = useState(null)
+  const [draggedRoomOrder, setDraggedRoomOrder] = useState(null)
+  const [draggedRoomId, setDraggedRoomId] = useState(null)
+  const [dragOffset, setDragOffset] = useState(0)
+  const roomDrag = useRef(null)
 
   if (loading || !household || !me) return null
 
@@ -85,7 +97,11 @@ function HouseholdPage() {
   const maxMemberCount = Math.max(1, ...members.map((member) => (
     currentWeekLogs.filter((log) => log.user_id === member.id).length
   )))
-  const sortedRooms = [...rooms].sort((a, b) => a.name.localeCompare(b.name))
+  // rooms already arrives ordered by position; while a drag is in progress
+  // draggedRoomOrder (an array of room ids) overrides it for live preview.
+  const displayedRooms = draggedRoomOrder
+    ? draggedRoomOrder.map((id) => rooms.find((room) => room.id === id)).filter(Boolean)
+    : rooms
 
   // Open chores first (most urgent first), done ones after (most recent
   // first) - shared by both the room and person drill-down sheets below.
@@ -236,6 +252,56 @@ function HouseholdPage() {
     setMessage({ type: 'success', text: 'Room deleted.' })
   }
 
+  function handleRoomDragStart(event, room, index) {
+    if (editingRoomId) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    const rowEl = event.currentTarget.closest('.household-room-row')
+    roomDrag.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startIndex: index,
+      rowHeight: rowEl.getBoundingClientRect().height,
+    }
+    setDraggedRoomId(room.id)
+    setDraggedRoomOrder(rooms.map((item) => item.id))
+    setDragOffset(0)
+  }
+
+  function handleRoomDragMove(event) {
+    const drag = roomDrag.current
+    if (!drag || event.pointerId !== drag.pointerId) return
+    const delta = event.clientY - drag.startY
+    setDragOffset(delta)
+
+    const baseIds = rooms.map((item) => item.id)
+    const steps = Math.round(delta / drag.rowHeight)
+    const targetIndex = Math.min(Math.max(drag.startIndex + steps, 0), baseIds.length - 1)
+    setDraggedRoomOrder(moveItem(baseIds, drag.startIndex, targetIndex))
+  }
+
+  async function handleRoomDragEnd(event) {
+    const drag = roomDrag.current
+    if (!drag || event.pointerId !== drag.pointerId) return
+    roomDrag.current = null
+    setDragOffset(0)
+    setDraggedRoomId(null)
+
+    const finalOrder = draggedRoomOrder
+    setDraggedRoomOrder(null)
+    const originalOrder = rooms.map((item) => item.id)
+    if (finalOrder && finalOrder.some((id, index) => originalOrder[index] !== id)) {
+      const { error } = await reorderRooms(finalOrder)
+      if (error) setMessage({ type: 'error', text: 'Could not save the new room order. Please try again.' })
+    }
+  }
+
+  function handleRoomDragCancel() {
+    roomDrag.current = null
+    setDragOffset(0)
+    setDraggedRoomId(null)
+    setDraggedRoomOrder(null)
+  }
+
   const freshnessColors = {
     overdue: 'var(--danger)',
     soon: 'var(--accent)',
@@ -362,19 +428,21 @@ function HouseholdPage() {
           </form>
         )}
 
-        {sortedRooms.length > 0 ? (
+        {displayedRooms.length > 0 ? (
           <div className="household-card household-room-list">
-            {sortedRooms.map((room) => {
+            {displayedRooms.map((room, index) => {
               const freshness = roomFreshness(room, tasks)
               const isEditing = editingRoomId === room.id
+              const isDragging = draggedRoomId === room.id
               return (
                 <div
-                  className="household-room-row"
+                  className={`household-room-row${isDragging ? ' household-room-row-dragging' : ''}`}
                   key={room.id}
                   role={isEditing ? undefined : 'button'}
                   tabIndex={isEditing ? undefined : 0}
                   onClick={isEditing ? undefined : () => openRoomChores(room)}
                   onKeyDown={isEditing ? undefined : (e) => { if (e.key === 'Enter') openRoomChores(room) }}
+                  style={isDragging ? { transform: `translateY(${dragOffset}px)` } : undefined}
                 >
                   {isEditing ? (
                     <form className="household-room-edit-form" onSubmit={(event) => handleSaveRoom(event, room)}>
@@ -390,6 +458,18 @@ function HouseholdPage() {
                     </form>
                   ) : (
                     <>
+                      <button
+                        type="button"
+                        className="household-room-drag"
+                        aria-label={`Reorder ${room.name}`}
+                        onClick={(e) => e.stopPropagation()}
+                        onPointerDown={(e) => handleRoomDragStart(e, room, index)}
+                        onPointerMove={handleRoomDragMove}
+                        onPointerUp={handleRoomDragEnd}
+                        onPointerCancel={handleRoomDragCancel}
+                      >
+                        <GripVertical size={18} />
+                      </button>
                       <button type="button" className="household-room-name" onClick={(e) => { e.stopPropagation(); beginEditRoom(room) }} aria-label={`Edit ${room.name}`}>
                         {room.name}
                       </button>
@@ -413,7 +493,7 @@ function HouseholdPage() {
           <p className="household-empty">No rooms yet. Add one to organize chores.</p>
         )}
         <p className="household-room-note">
-          Based on this room&rsquo;s recurring chores: full right after one is done, fading to Overdue by its next due date. One-off chores don&rsquo;t affect it.
+          Based on this room&rsquo;s recurring chores: full right after one is done, fading to Overdue by its next due date. One-off chores don&rsquo;t affect it. Drag the handle to reorder rooms.
         </p>
       </section>
 

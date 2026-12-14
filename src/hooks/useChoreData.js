@@ -35,7 +35,7 @@ export function useChoreData() {
 
     const [householdRes, roomsRes, tasksRes, membersRes, logsRes, notificationsRes] = await Promise.all([
       supabase.from('households').select('*').eq('id', meRes.data.household_id).maybeSingle(),
-      supabase.from('rooms').select('*').order('name'),
+      supabase.from('rooms').select('*').order('position'),
       supabase.from('tasks').select('*').order('created_at'),
       supabase.from('users').select('*').order('created_at'),
       supabase.from('logs').select('*').order('completed_at'),
@@ -83,15 +83,42 @@ export function useChoreData() {
   }
 
   async function addRoom(name) {
+    const nextPosition = rooms.length > 0 ? Math.max(...rooms.map((room) => room.position ?? 0)) + 1 : 0
     const { data, error } = await supabase.from('rooms').insert({
       name,
       household_id: household.id,
       decay_rate: 7,
       last_cleaned: new Date().toISOString(),
+      position: nextPosition,
     }).select().single()
     if (error) console.log(error)
     else await fetchAll()
     return { error, data }
+  }
+
+  // Optimistically reorders locally first so the drag feels immediate, then
+  // persists each room's new position - reverting on failure.
+  async function reorderRooms(orderedRoomIds) {
+    const previousRooms = rooms
+    const reordered = orderedRoomIds
+      .map((roomId, index) => {
+        const room = rooms.find((item) => item.id === roomId)
+        return room ? { ...room, position: index } : null
+      })
+      .filter(Boolean)
+    setRooms(reordered)
+
+    const results = await Promise.all(
+      orderedRoomIds.map((roomId, index) =>
+        supabase.from('rooms').update({ position: index }).eq('id', roomId)
+      )
+    )
+    const failed = results.find((result) => result.error)
+    if (failed) {
+      console.log(failed.error)
+      setRooms(previousRooms)
+    }
+    return { error: failed ? failed.error : null }
   }
 
   async function updateRoom(roomId, { name, decayRate }) {
@@ -309,6 +336,7 @@ export function useChoreData() {
     addRoom,
     updateRoom,
     deleteRoom,
+    reorderRooms,
     markRoomCleaned,
     addTask,
     updateTask,
